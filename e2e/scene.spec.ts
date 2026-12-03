@@ -78,3 +78,21 @@ test("o mesmo canvas sobrevive à navegação entre páginas", async ({ page }) 
   await expect(page.locator("canvas")).toHaveCount(1);
   await expect(page.locator("canvas")).toHaveAttribute("data-marca", "original");
 });
+
+test("sem WebGL, entra a grade de logos e nenhum canvas", async ({ page }) => {
+  // Simula um navegador sem WebGL: getContext devolve null para webgl e webgl2.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (type.startsWith("webgl")) return null;
+      return (original as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await page.goto("/pt");
+
+  const grid = page.locator("[data-scene-layer] [data-scene-fallback]");
+  await expect(grid).toBeVisible({ timeout: 10_000 });
+  // Um item por tecnologia com logo oficial (Arduino, Moodle, WhatsApp em technologies.ts).
+  await expect(grid.locator("li")).toHaveCount(3);
+  await expect(page.locator("canvas")).toHaveCount(0);
+});
