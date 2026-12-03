@@ -2,14 +2,15 @@
 
 import { Canvas } from "@react-three/fiber";
 
-import { NetworkScene } from "./NetworkScene";
+import { WorkspaceScene } from "./WorkspaceScene";
+import type { Plate } from "./workspace-data";
 
 /**
  * O canvas persistente e ÚNICO do projeto (briefing): montado uma vez no layout, nunca por
  * seção. `frameloop="demand"` e DPR com teto baixo: parado, não consome GPU; no celular o
  * teto é menor. Transparente: o fundo vem do site, a cena é só uma camada por cima dele.
  */
-export default function SceneCanvas({ onLost, route }: { onLost: () => void; route: string }) {
+export default function SceneCanvas({ onLost, route, plates }: { onLost: () => void; route: string; plates: Plate[] }) {
   const coarse = window.matchMedia("(pointer: coarse)").matches;
 
   return (
@@ -20,7 +21,7 @@ export default function SceneCanvas({ onLost, route }: { onLost: () => void; rou
       gl={{ antialias: false, alpha: true, powerPreference: "default" }}
       style={{ position: "absolute", inset: 0 }}
     >
-      <NetworkScene onLost={onLost} route={route} />
+      <WorkspaceScene onLost={onLost} route={route} plates={plates} />
     </Canvas>
   );
 }
