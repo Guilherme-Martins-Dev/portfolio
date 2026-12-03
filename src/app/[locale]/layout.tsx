@@ -13,6 +13,8 @@ import { themeScript } from "@/components/shared/theme-script";
 import { VercelInsights } from "@/components/shared/vercel-insights";
 import { reduceMotionScript } from "@/motion/preference";
 import { SceneLayer } from "@/scene/SceneLayer";
+import { buildWorkspace, toWorkspaceTech } from "@/scene/workspace-data";
+import { technologies } from "@/content";
 import { htmlLang, routing } from "@/i18n/routing";
 import { siteUrl } from "@/lib/seo";
 import "../globals.css";
@@ -45,6 +47,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { metadataBase: new URL(siteUrl()), title: t("title"), description: t("description") };
 }
 
+// Placas da cena 3D (e da grade do fallback 2D), calculadas uma vez a partir do conteúdo.
+const workspacePlates = buildWorkspace(toWorkspaceTech(technologies));
+
 export default async function LocaleLayout({ children }: LayoutProps<"/[locale]">) {
   const locale = await rootLocale();
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -62,7 +67,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
       </head>
       <body className="min-h-full flex flex-col">
         {/* Único canvas WebGL do projeto: montado aqui, uma vez, atrás do conteúdo (briefing). */}
-        <SceneLayer />
+        <SceneLayer plates={workspacePlates} />
         <NextIntlClientProvider>
           <SkipLink />
           <SiteHeader />
