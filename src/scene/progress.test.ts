@@ -9,14 +9,18 @@ describe("ledger de capítulos", () => {
     expect(chapters.map((chapter) => chapter.id)).toEqual(HOME_SECTIONS.map((section) => section.id));
   });
 
-  it("todo valor do mundo fica entre 0 e 1 (exceto o alongamento)", () => {
+  it("o mundo de cada capítulo fica em faixas seguras", () => {
     for (const { world, id } of chapters) {
-      for (const key of ["open", "hue", "glow"] as const) {
-        expect(world[key], `${id}.${key}`).toBeGreaterThanOrEqual(0);
-        expect(world[key], `${id}.${key}`).toBeLessThanOrEqual(1);
-      }
-      expect(world.stretch, `${id}.stretch`).toBeGreaterThan(0);
+      expect(world.glow, `${id}.glow`).toBeGreaterThanOrEqual(0);
+      expect(world.glow, `${id}.glow`).toBeLessThanOrEqual(1);
+      expect(world.spread, `${id}.spread`).toBeGreaterThan(0);
+      // Inclinação leve: a mesa nunca vira de lado (±0,35 rad ≈ ±20°).
+      expect(Math.abs(world.tilt), `${id}.tilt`).toBeLessThanOrEqual(0.35);
     }
+  });
+
+  it("todo capítulo tem pose mobile própria", () => {
+    for (const chapter of chapters) expect(chapter.mobile, chapter.id).toBeDefined();
   });
 });
 
@@ -76,7 +80,9 @@ describe("helpers", () => {
 
   it("lerpWorld interpola todos os campos", () => {
     const mid = lerpWorld(chapters[0].world, chapters[2].world, 0.5);
-    expect(mid.stretch).toBeCloseTo((chapters[0].world.stretch + chapters[2].world.stretch) / 2);
+    expect(mid.spread).toBeCloseTo((chapters[0].world.spread + chapters[2].world.spread) / 2);
+    expect(mid.tilt).toBeCloseTo((chapters[0].world.tilt + chapters[2].world.tilt) / 2);
+    expect(mid.glow).toBeCloseTo((chapters[0].world.glow + chapters[2].world.glow) / 2);
   });
 
   it("damp converge sem ultrapassar o alvo", () => {
