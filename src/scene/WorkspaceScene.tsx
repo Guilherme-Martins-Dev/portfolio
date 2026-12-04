@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+
+import { technologies } from "@/content/technologies";
+import { useReducedMotion } from "@/motion/use-reduced-motion";
+import { chapters, type CameraPose } from "./chapters/chapters";
+import { damp, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+import { createQualityGovernor } from "./quality";
+import { sceneScroll } from "./scroll-store";
+import { useScrollProgress } from "./useScrollProgress";
+import { buildWorkspace } from "./workspace-layout";
+import { createWorkspaceWorld, type Palette } from "./workspace-world";
+
+declare global {
+  interface Window {
+    /** Quadros desenhados pela cena; os testes e2e usam para provar que, parada, ela não desenha. */
+    __sceneFrames?: number;
+    /** DPR atual escolhido pelo governador de qualidade. */
+    __sceneDpr?: number;
+  }
+}
+
+/** Cores dos tokens da marca (globals.css); no claro, o ciano é o de contraste (#007A8C). */
+function readPalette(): Palette {
+  const root = document.documentElement;
+  const css = getComputedStyle(root);
+  const dark = root.getAttribute("data-theme") === "dark";
+  const token = (name: string, fallback: string) => new THREE.Color(css.getPropertyValue(name).trim() || fallback);
+  return {
+    dark,
+    cyan: token(dark ? "--color-cyan-400" : "--color-cyan-700", dark ? "#00e5ff" : "#007a8c"),
+    purple: token(dark ? "--color-purple-400" : "--color-purple-600", dark ? "#a66be0" : "#7b2cbf"),
+    ink: dark ? new THREE.Color("#ffffff") : token("--color-navy-900", "#111c3d"),
+    glass: new THREE.Color(dark ? "#122248" : "#eaf8fb"),
+    glassOpacity: dark ? 0.38 : 0.55,
+  };
+}
+
+// Mutações de objetos Three.js vindos de hooks ficam em funções fora do componente.
+function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number) {
+  const [px, py, pz] = lerpVec3(from.position, to.position, t);
+  const [tx, ty, tz] = lerpVec3(from.target, to.target, t);
+  camera.position.set(px, py, pz);
+  camera.fov = lerp(from.fov, to.fov, t);
+  camera.updateProjectionMatrix();
+  camera.lookAt(tx, ty, tz);
+}
+
+/**
+ * Digital Workspace + Tech Ecosystem + Interactive Tech Interface (P06 revisada). O mundo 3D
+ * vive em `workspace-world.ts`; aqui ficam só o ciclo de vida e o quadro. Câmera e estado do
+ * mundo vêm do ledger de capítulos, interpolados pelo scroll. Só desenha quando algo muda
+ * (`frameloop="demand"`): scroll, entrada das placas, cursor ou tema. Nada se mexe sozinho.
+ */
+export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: string }) {
+  const { camera, gl, scene, invalidate, size, viewport, setDpr } = useThree();
+  const smooth = useRef(sceneScroll.get());
+  const intro = useRef(0);
+  const pointer = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+
+  const governor = useMemo(() => createQualityGovernor(viewport.initialDpr), [viewport.initialDpr]);
+
+  // Sistema OU botão "Reduzir efeitos": sem entrada animada, sem parallax, câmera salta.
+  const reducedMotion = useReducedMotion();
+  useScrollProgress(reducedMotion, route);
+
+  const world = useMemo(() => createWorkspaceWorld(buildWorkspace(technologies)), []);
+  useEffect(() => () => world.dispose(), [world]);
+  useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
+  useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
+
+  // Tema: cores dos tokens. Reage à troca de tema sem recriar nada.
+  useEffect(() => {
+    const applyTheme = () => {
+      world.setPalette(readPalette());
+      invalidate();
+    };
+    applyTheme();
+    const observer = new MutationObserver(applyTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    return () => observer.disconnect();
+  }, [world, invalidate]);
+
+  // Parallax leve do cursor, só com mouse e sem movimento reduzido.
+  useEffect(() => {
+    const target = pointer.current;
+    if (reducedMotion || !window.matchMedia("(pointer: fine)").matches) {
+      target.tx = 0;
+      target.ty = 0;
+      return;
+    }
+    const move = (event: PointerEvent) => {
+      target.tx = (event.clientX / window.innerWidth) * 2 - 1;
+      target.ty = (event.clientY / window.innerHeight) * 2 - 1;
+      invalidate();
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, [reducedMotion, invalidate]);
+
+  // O scroll pede um frame; sem scroll, nenhum frame.
+  useEffect(() => sceneScroll.subscribe(invalidate), [invalidate]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const lost = (event: Event) => {
+      event.preventDefault();
+      onLost();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    return () => canvas.removeEventListener("webglcontextlost", lost);
+  }, [gl, onLost]);
+
+  useEffect(() => invalidate(), [size.width, size.height, invalidate]);
+
+  useFrame((_, delta) => {
+    window.__sceneFrames = (window.__sceneFrames ?? 0) + 1;
+    const dt = Math.min(delta, 1 / 30);
+
+    const nextDpr = governor.observe(delta * 1000);
+    if (nextDpr !== null) {
+      setDpr(nextDpr);
+      window.__sceneDpr = nextDpr;
+    }
+
+    // Scroll suavizado (ou direto, com movimento reduzido).
+    const target = sceneScroll.get();
+    smooth.current = reducedMotion ? target : damp(smooth.current, target, 5.2, dt);
+    let settled = Math.abs(target - smooth.current) < 0.0005;
+    if (settled) smooth.current = target;
+
+    // Entrada: ~1,3 s até assentar; depois, sem scroll nem cursor, a cena para de desenhar.
+    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, dt);
+    if (1 - intro.current < 0.005) intro.current = 1;
+    else settled = false;
+
+    const p = pointer.current;
+    p.x = damp(p.x, p.tx, 4, dt);
+    p.y = damp(p.y, p.ty, 4, dt);
+    if (Math.abs(p.x - p.tx) + Math.abs(p.y - p.ty) > 0.001) settled = false;
+
+    const { a, b, t } = segmentState(smooth.current, chapters.length);
+    applyCamera(camera as THREE.PerspectiveCamera, poseFor(chapters[a], size.width), poseFor(chapters[b], size.width), t);
+    world.update({
+      ...lerpWorld(chapters[a].world, chapters[b].world, t),
+      enter: smootherstep(intro.current),
+      pointerX: p.x,
+      pointerY: p.y,
+    });
+
+    if (!settled) invalidate();
+  });
+
+  return <primitive object={world.root} />;
+}

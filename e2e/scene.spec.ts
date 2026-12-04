@@ -27,6 +27,21 @@ test("a camada da cena é decorativa e existe uma só", async ({ page }) => {
   expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
 });
 
+test("sem WebGL, mostra a grade 2D das tecnologias e nenhum canvas", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return /webgl/.test(type) ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/pt");
+  const fallback = page.locator("[data-scene-fallback]");
+  await expect(fallback).toBeVisible({ timeout: 10_000 });
+  expect(await fallback.locator(":scope > div").count()).toBeGreaterThan(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
+});
+
 test("o LCP é o conteúdo, nunca o canvas", async ({ page }) => {
   await page.goto("/pt");
   await sceneReady(page);

@@ -9,13 +9,13 @@ describe("ledger de capítulos", () => {
     expect(chapters.map((chapter) => chapter.id)).toEqual(HOME_SECTIONS.map((section) => section.id));
   });
 
-  it("todo valor do mundo fica entre 0 e 1 (exceto o alongamento)", () => {
+  it("todo valor do mundo fica entre 0 e 1 (exceto o giro, limitado a ±45°)", () => {
     for (const { world, id } of chapters) {
-      for (const key of ["open", "hue", "glow"] as const) {
+      for (const key of ["spread", "hue", "glow", "build"] as const) {
         expect(world[key], `${id}.${key}`).toBeGreaterThanOrEqual(0);
         expect(world[key], `${id}.${key}`).toBeLessThanOrEqual(1);
       }
-      expect(world.stretch, `${id}.stretch`).toBeGreaterThan(0);
+      expect(Math.abs(world.turn), `${id}.turn`).toBeLessThanOrEqual(Math.PI / 4);
     }
   });
 });
@@ -76,7 +76,12 @@ describe("helpers", () => {
 
   it("lerpWorld interpola todos os campos", () => {
     const mid = lerpWorld(chapters[0].world, chapters[2].world, 0.5);
-    expect(mid.stretch).toBeCloseTo((chapters[0].world.stretch + chapters[2].world.stretch) / 2);
+    const [a, b] = [chapters[0].world, chapters[2].world];
+    expect(mid.spread).toBeCloseTo((a.spread + b.spread) / 2);
+    expect(mid.turn).toBeCloseTo((a.turn + b.turn) / 2);
+    expect(mid.hue).toBeCloseTo((a.hue + b.hue) / 2);
+    expect(mid.glow).toBeCloseTo((a.glow + b.glow) / 2);
+    expect(mid.build).toBeCloseTo((a.build + b.build) / 2);
   });
 
   it("damp converge sem ultrapassar o alvo", () => {

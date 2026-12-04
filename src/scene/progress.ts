@@ -45,10 +45,11 @@ export const lerpVec3 = (a: Vec3, b: Vec3, t: number): [number, number, number] 
 
 export function lerpWorld(a: WorldState, b: WorldState, t: number): WorldState {
   return {
-    open: lerp(a.open, b.open, t),
-    stretch: lerp(a.stretch, b.stretch, t),
+    spread: lerp(a.spread, b.spread, t),
+    turn: lerp(a.turn, b.turn, t),
     hue: lerp(a.hue, b.hue, t),
     glow: lerp(a.glow, b.glow, t),
+    build: lerp(a.build, b.build, t),
   };
 }
 

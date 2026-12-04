@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { SceneFallback } from "./SceneFallback";
+
 // Three.js só entra neste chunk, carregado no cliente depois do primeiro desenho: nunca no
 // bundle inicial e nunca no servidor. O LCP é o título do Hero, não a cena.
 const SceneCanvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -50,6 +52,7 @@ export function SceneLayer() {
       }}
     >
       {ready && !failed && <SceneCanvas onLost={() => setFailed(true)} route={pathname} />}
+      {failed && <SceneFallback />}
     </div>
   );
 }

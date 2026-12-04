@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 
-import { NetworkScene } from "./NetworkScene";
+import { WorkspaceScene } from "./WorkspaceScene";
 
 /**
  * O canvas persistente e ÚNICO do projeto (briefing): montado uma vez no layout, nunca por
@@ -20,7 +20,7 @@ export default function SceneCanvas({ onLost, route }: { onLost: () => void; rou
       gl={{ antialias: false, alpha: true, powerPreference: "default" }}
       style={{ position: "absolute", inset: 0 }}
     >
-      <NetworkScene onLost={onLost} route={route} />
+      <WorkspaceScene onLost={onLost} route={route} />
     </Canvas>
   );
 }
