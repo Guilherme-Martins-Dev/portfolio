@@ -1,6 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { withoutScene } from "./without-scene";
+
+test.beforeEach(({ page }) => withoutScene(page));
+
 // Âncoras do menu principal (src/components/layout/sections.ts), com o rótulo de cada idioma.
 const locales = [
   {
