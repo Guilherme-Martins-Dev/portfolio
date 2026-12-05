@@ -3,6 +3,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 import type { WorldState } from "./chapters/chapters";
 import { createNotebook, roundedSlab } from "./notebook";
+import { disposeModel, loadModels, type ModelLoader } from "./models";
 import { lerpVec3 } from "./progress";
 import { dashboardTexture, interfaceTexture, labelTexture, logoTexture, type DashboardVariant } from "./textures";
 import { ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
@@ -162,6 +163,22 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         else if (panel.label) attach(labelTexture(panel.label, fontFamily));
         else attach(dashboardTexture(DASHBOARDS[dashboard++ % DASHBOARDS.length], index + 1));
       });
+    },
+
+    /** Mesa, luminária e planta (nada no celular). Devolve o cancelamento do que ainda não chegou. */
+    loadModels(width: number, onReady: () => void, load?: ModelLoader) {
+      return loadModels(
+        width,
+        (id, object) => {
+          if (disposed || root.getObjectByName(id)) return disposeModel(object);
+          object.name = id;
+          root.add(object);
+          disposables.push({ dispose: () => disposeModel(object) });
+          if (id === "desk") notebook.deskTop.visible = false;
+          onReady();
+        },
+        load,
+      );
     },
 
     setPalette(next: Palette) {

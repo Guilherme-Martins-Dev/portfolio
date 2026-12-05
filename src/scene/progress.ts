@@ -2,6 +2,12 @@ import type { CameraPose, SceneChapter, Vec3, WorldState } from "./chapters/chap
 import { MOBILE_BREAKPOINT } from "./chapters/chapters";
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/**
+ * Passo de tempo da suavização, em segundos. Segue o tempo real (até 0,1 s), para a cena assentar
+ * no mesmo prazo em máquina lenta; no primeiro quadro depois de parada o intervalo não é um
+ * quadro, então vale um passo comum.
+ */
+export const frameDt = (delta: number, wasIdle: boolean) => (wasIdle ? 1 / 60 : Math.min(delta, 0.1));
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Suavização com permanência nas pontas: o capítulo "descansa" perto de cada inteiro. */
 export const smootherstep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);

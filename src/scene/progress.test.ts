@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { HOME_SECTIONS } from "@/components/layout/sections";
 import { chapters } from "./chapters/chapters";
-import { chapterValue, clamp01, damp, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+import { chapterValue, clamp01, damp, frameDt, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+
+describe("frameDt", () => {
+  it("em máquina lenta acompanha o tempo real, até 0,1 s", () => {
+    expect(frameDt(0.05, false)).toBe(0.05);
+    expect(frameDt(0.25, false)).toBe(0.1);
+  });
+
+  it("no primeiro quadro depois de parada não dá salto", () => {
+    expect(frameDt(8, true)).toBeCloseTo(1 / 60);
+  });
+});
 
 describe("ledger de capítulos", () => {
   it("tem um capítulo por seção da Home, na mesma ordem", () => {

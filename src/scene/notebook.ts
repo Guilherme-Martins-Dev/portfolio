@@ -106,6 +106,8 @@ export function createNotebook(keep: Keep) {
   return {
     group,
     screen,
+    /** Tampo em código: sai de cena quando o modelo da mesa chega. */
+    deskTop: top,
 
     setLid(open: number) {
       lid.rotation.x = lerp(LID_CLOSED, LID_OPEN, open);

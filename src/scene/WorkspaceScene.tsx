@@ -6,8 +6,8 @@ import * as THREE from "three";
 
 import { technologies } from "@/content/technologies";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
-import { chapters, type CameraPose } from "./chapters/chapters";
-import { damp, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+import { chapters, MOBILE_BREAKPOINT, type CameraPose } from "./chapters/chapters";
+import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
 import { createQualityGovernor } from "./quality";
 import { sceneScroll } from "./scroll-store";
 import { useScrollProgress } from "./useScrollProgress";
@@ -59,6 +59,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   const { camera, gl, scene, invalidate, size, viewport, setDpr } = useThree();
   const smooth = useRef(sceneScroll.get());
   const intro = useRef(0);
+  // O quadro anterior assentou: o próximo vem depois de uma pausa.
+  const idle = useRef(false);
   const pointer = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
 
   const governor = useMemo(() => createQualityGovernor(viewport.initialDpr), [viewport.initialDpr]);
@@ -71,6 +73,9 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(() => () => world.dispose(), [world]);
   useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
   useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
+  // Modelos 3D: só fora do celular, depois da cena básica.
+  const desktop = size.width >= MOBILE_BREAKPOINT;
+  useEffect(() => world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate), [world, desktop, invalidate]);
 
   // Tema: cores dos tokens. Reage à troca de tema sem recriar nada.
   useEffect(() => {
@@ -118,9 +123,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
 
   useFrame((_, delta) => {
     window.__sceneFrames = (window.__sceneFrames ?? 0) + 1;
-    const dt = Math.min(delta, 1 / 30);
+    const dt = frameDt(delta, idle.current);
 
-    const nextDpr = governor.observe(delta * 1000);
+    // O intervalo desde a parada não é custo de quadro.
+    const nextDpr = idle.current ? null : governor.observe(delta * 1000);
     if (nextDpr !== null) {
       setDpr(nextDpr);
       window.__sceneDpr = nextDpr;
@@ -133,8 +139,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     if (settled) smooth.current = target;
 
     // Entrada: ~1,3 s até assentar; depois, sem scroll nem cursor, a cena para de desenhar.
-    // Anda pelo tempo real (teto maior que o do scroll): em máquina lenta não se arrasta por quadros.
-    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, Math.min(delta, 0.1));
+    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, dt);
     if (1 - intro.current < 0.005) intro.current = 1;
     else settled = false;
 
@@ -152,6 +157,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       pointerY: p.y,
     });
 
+    idle.current = settled;
     if (!settled) invalidate();
   });
 
