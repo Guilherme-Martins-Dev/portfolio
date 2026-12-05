@@ -43,6 +43,11 @@ function readPalette(): Palette {
 const PROJECTS_CHAPTER = chapters.findIndex((chapter) => chapter.id === "projects");
 
 // Mutações de objetos Three.js vindos de hooks ficam em funções fora do componente.
+/** A cena inteira esmaece no CSS: mais barato que mexer na opacidade de cada material. */
+function setPresence(canvas: HTMLCanvasElement, presence: number) {
+  canvas.style.opacity = presence.toFixed(3);
+}
+
 function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number) {
   const [px, py, pz] = lerpVec3(from.position, to.position, t);
   const [tx, ty, tz] = lerpVec3(from.target, to.target, t);
@@ -176,8 +181,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       shown.current = key;
       world.showScreens(screenFor(id, locale, project), getComputedStyle(document.body).fontFamily || "sans-serif");
     }
+    const state = lerpWorld(chapters[a].world, chapters[b].world, t);
+    setPresence(gl.domElement, state.presence);
     world.update({
-      ...lerpWorld(chapters[a].world, chapters[b].world, t),
+      ...state,
       enter: smootherstep(intro.current),
       pointerX: p.x,
       pointerY: p.y,

@@ -7,6 +7,7 @@ import { Indicators } from "@/components/home/indicators";
 import { Projects } from "@/components/home/projects";
 import { Events, Experience } from "@/components/home/timeline-sections";
 import { HomeSection } from "@/components/layout/home-section";
+import { SectionDots } from "@/components/layout/section-dots";
 import { profile } from "@/content";
 import { localizedMetadata } from "@/lib/page-metadata";
 import { jsonLdScript, personJsonLd, type Locale } from "@/lib/seo";
@@ -26,6 +27,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <>
       {/* Dados estruturados Person (#24): só os campos cadastrados em profile.ts. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(person) }} />
+      <SectionDots />
       <HomeSection
         id="hero"
         aria-labelledby="hero-titulo"

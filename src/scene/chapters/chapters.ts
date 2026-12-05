@@ -23,6 +23,8 @@ export type WorldState = {
   glow: number;
   /** Abertura da tampa do notebook: 0 fechada, 1 aberta. */
   lid: number;
+  /** Quanto a cena aparece, de 0 a 1; menor onde o conteúdo ocupa a largura. */
+  presence: number;
 };
 
 export type SceneChapter = {
@@ -43,36 +45,36 @@ export const chapters: readonly SceneChapter[] = [
     id: "hero",
     camera: { position: [0, 2.5, 13.9], target: [-3.8, -0.35, 0], fov: 40 },
     mobile: { position: [0, 0.4, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.85, turn: -0.18, hue: 0.05, glow: 0.75, lid: 1 },
+    world: { spread: 0.85, turn: -0.18, hue: 0.05, glow: 0.75, lid: 1, presence: 1 },
   },
   {
     id: "about",
-    camera: { position: [-2.2, 1.3, 9.5], target: [-3, 0.2, 0], fov: 40 },
+    camera: { position: [-5.4, 1.6, 8.8], target: [-3.5, -0.1, 0], fov: 40 },
     mobile: { position: [-1.8, 1.2, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.9, turn: 0.12, hue: 0.2, glow: 0.6, lid: 1 },
+    world: { spread: 0.9, turn: 0.1, hue: 0.2, glow: 0.6, lid: 1, presence: 0.45 },
   },
   {
     id: "experience",
-    camera: { position: [2.6, 0.5, 10], target: [-3.4, 0, 0], fov: 42 },
+    camera: { position: [1.8, 1.1, 9], target: [-0.5, -0.1, 0], fov: 42 },
     mobile: { position: [2.4, 0.6, 18.5], target: [0, 3.4, 0], fov: 52 },
-    world: { spread: 1, turn: 0.22, hue: 0.4, glow: 0.35, lid: 1 },
+    world: { spread: 1, turn: -0.08, hue: 0.4, glow: 0.35, lid: 1, presence: 0.65 },
   },
   {
     id: "projects",
-    camera: { position: [0, -1.4, 8.6], target: [-2.6, 0.3, 0], fov: 44 },
+    camera: { position: [0, 2.2, 17.5], target: [-4.2, 0, 0], fov: 40 },
     mobile: { position: [0, -1, 18.5], target: [0, 3.4, 0], fov: 52 },
-    world: { spread: 1, turn: -0.05, hue: 0.7, glow: 0.9, lid: 1 },
+    world: { spread: 1, turn: -0.05, hue: 0.7, glow: 0.9, lid: 1, presence: 0.3 },
   },
   {
     id: "events",
-    camera: { position: [-1.6, -0.5, 9.2], target: [-2.8, 0, 0], fov: 42 },
+    camera: { position: [-8, 2.2, 10], target: [-3.6, -0.4, 0], fov: 40 },
     mobile: { position: [-2, -0.4, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.8, turn: -0.3, hue: 0.85, glow: 0.55, lid: 0.9 },
+    world: { spread: 0.8, turn: -0.2, hue: 0.85, glow: 0.55, lid: 0.9, presence: 0.55 },
   },
   {
     id: "contact",
-    camera: { position: [0, 0.2, 12], target: [-3.4, 0, 0], fov: 40 },
+    camera: { position: [-3.4, 1.8, 11], target: [-3.5, -0.2, 0], fov: 40 },
     mobile: { position: [0, 0.4, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.25, turn: -0.12, hue: 0.15, glow: 0.8, lid: 0.55 },
+    world: { spread: 0.25, turn: -0.12, hue: 0.15, glow: 0.8, lid: 0.55, presence: 0.8 },
   },
 ];
