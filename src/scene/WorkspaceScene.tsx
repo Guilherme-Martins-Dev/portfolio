@@ -9,6 +9,7 @@ import { useReducedMotion } from "@/motion/use-reduced-motion";
 import { chapters, MOBILE_BREAKPOINT, type CameraPose } from "./chapters/chapters";
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
 import { createQualityGovernor } from "./quality";
+import { projectCount, projectIndexAt, screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
 import { useScrollProgress } from "./useScrollProgress";
 import { buildWorkspace } from "./workspace-layout";
@@ -38,6 +39,8 @@ function readPalette(): Palette {
     glassOpacity: dark ? 0.38 : 0.55,
   };
 }
+
+const PROJECTS_CHAPTER = chapters.findIndex((chapter) => chapter.id === "projects");
 
 // Mutações de objetos Three.js vindos de hooks ficam em funções fora do componente.
 function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number) {
@@ -73,6 +76,17 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(() => () => world.dispose(), [world]);
   useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
   useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
+  // Telas: redesenhadas só quando muda o capítulo, o projeto em foco ou o idioma.
+  const locale = route === "/en" || route.startsWith("/en/") ? "en" : "pt";
+  const shown = useRef("");
+  useEffect(() => {
+    // A fonte do site pode chegar depois do primeiro desenho.
+    void document.fonts?.ready.then(() => {
+      shown.current = "";
+      invalidate();
+    });
+  }, [invalidate]);
+  useEffect(() => invalidate(), [locale, invalidate]);
   // Modelos 3D: só fora do celular, depois da cena básica.
   const desktop = size.width >= MOBILE_BREAKPOINT;
   useEffect(() => world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate), [world, desktop, invalidate]);
@@ -154,6 +168,14 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
 
     const { a, b, t } = segmentState(smooth.current, chapters.length);
     applyCamera(camera as THREE.PerspectiveCamera, poseFor(chapters[a], size.width, size.height), poseFor(chapters[b], size.width, size.height), t);
+    const chapter = Math.min(chapters.length - 1, Math.max(0, Math.round(smooth.current)));
+    const project = projectIndexAt(smooth.current, PROJECTS_CHAPTER, projectCount);
+    const { id } = chapters[chapter];
+    const key = `${locale}:${id}:${id === "projects" ? project : 0}`;
+    if (key !== shown.current) {
+      shown.current = key;
+      world.showScreens(screenFor(id, locale, project), getComputedStyle(document.body).fontFamily || "sans-serif");
+    }
     world.update({
       ...lerpWorld(chapters[a].world, chapters[b].world, t),
       enter: smootherstep(intro.current),

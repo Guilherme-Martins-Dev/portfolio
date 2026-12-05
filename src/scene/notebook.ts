@@ -123,10 +123,8 @@ export function createNotebook(keep: Keep) {
       outline.color.copy(tint);
       outline.opacity = (0.08 + 0.18 * glow) * opacity;
       for (const material of [body, keys, desk, display]) material.opacity = opacity;
-      screen.color.copy(tint).lerp(WHITE, 0.35);
-      screen.opacity = (0.6 + 0.35 * glow) * opacity;
+      screen.opacity = (0.85 + 0.15 * glow) * opacity;
     },
   };
 }
 
-const WHITE = new THREE.Color("#ffffff");

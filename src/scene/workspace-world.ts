@@ -6,8 +6,10 @@ import { createMonitor } from "./monitor";
 import { createNotebook, roundedSlab } from "./notebook";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
 import { lerpVec3 } from "./progress";
+import type { Screens } from "./screen-content";
+import { editorTexture, panelTexture } from "./screen-texture";
 import { createShadows } from "./shadow";
-import { dashboardTexture, interfaceTexture, labelTexture, logoTexture } from "./textures";
+import { labelTexture, logoTexture } from "./textures";
 import { DESK, MONITOR, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
 
 /**
@@ -151,7 +153,20 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       };
     },
 
-    /** Desenha as faces: logos (assíncronos), nomes e telas. `onReady` pede um quadro. */
+    /** Escreve o conteúdo nas duas telas; a textura anterior é liberada na troca. */
+    showScreens({ notebook: code, monitor: panel }: Screens, fontFamily: string) {
+      if (disposed) return;
+      const swap = (material: THREE.MeshBasicMaterial, texture: THREE.Texture) => {
+        material.map?.dispose();
+        material.map = texture;
+        material.visible = true;
+        material.needsUpdate = true;
+      };
+      swap(notebook.screen, editorTexture(code, (NOTEBOOK.width - 0.26) / (NOTEBOOK.height - 0.26)));
+      swap(monitor.screen, panelTexture(panel, (MONITOR.width - 0.12) / (MONITOR.height - 0.12), fontFamily));
+    },
+
+    /** Desenha as faces das placas: logos (assíncronos) e nomes. `onReady` pede um quadro. */
     loadFaces(fontFamily: string, onReady: () => void) {
       const attachTo = (material: THREE.MeshBasicMaterial) => (texture: THREE.Texture) => {
         if (disposed) return texture.dispose();
@@ -160,8 +175,6 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         material.needsUpdate = true;
         onReady();
       };
-      attachTo(notebook.screen)(interfaceTexture(1, true));
-      attachTo(monitor.screen)(dashboardTexture("bars", 2));
       for (const { panel, face } of slots) {
         const attach = attachTo(face);
         if (panel.logo) logoTexture(panel.logo).then(attach, () => undefined); // Sem o logo, fica o bloco.
@@ -231,6 +244,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
 
     dispose() {
       disposed = true;
+      for (const screen of [notebook.screen, monitor.screen]) screen.map?.dispose();
       for (const item of disposables) item.dispose();
       disposables.length = 0;
     },

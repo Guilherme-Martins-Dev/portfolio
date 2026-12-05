@@ -8,7 +8,6 @@ type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
 const BEZEL = 0.09;
 const DEPTH = 0.1;
-const WHITE = new THREE.Color("#ffffff");
 
 /** Segundo monitor, modelado em código; a tela é um plano sem iluminação, como a do notebook. */
 export function createMonitor(keep: Keep) {
@@ -50,8 +49,7 @@ export function createMonitor(keep: Keep) {
 
     setLook(tint: THREE.Color, glow: number, opacity: number) {
       for (const material of [body, display]) material.opacity = opacity;
-      screen.color.copy(tint).lerp(WHITE, 0.35);
-      screen.opacity = (0.6 + 0.35 * glow) * opacity;
+      screen.opacity = (0.85 + 0.15 * glow) * opacity;
     },
   };
 }
