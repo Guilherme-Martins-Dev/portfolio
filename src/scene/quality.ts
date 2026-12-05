@@ -29,7 +29,7 @@ export type QualityGovernor = {
 export const DPR_STEPS = [1.5, 1.25, 1, 0.75] as const;
 
 export function createQualityGovernor(startDpr: number, options: GovernorOptions = {}): QualityGovernor {
-  const { steps = DPR_STEPS, windowSize = 30, slowMs = 22, fastMs = 18, upAfter = 4, stallMs = 100 } = options;
+  const { steps = DPR_STEPS, windowSize = 30, slowMs = 22, fastMs = 18, upAfter = 4, stallMs = 400 } = options;
 
   // Começa no maior degrau que não passa do DPR inicial (já limitado pelo teto do dispositivo).
   const first = steps.findIndex((step) => step <= startDpr);

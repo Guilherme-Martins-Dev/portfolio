@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { withoutScene } from "./without-scene";
+
+test.beforeEach(({ page }) => withoutScene(page));
+
 // Movimento reduzido e botão "Reduzir efeitos" (#19). Roda nos dois projetos: com e sem
 // prefers-reduced-motion emulado.
 
@@ -70,6 +74,19 @@ for (const reduceButton of [false, true]) {
 
     await page.keyboard.press("End");
     await expect.poll(async () => (await maxScroll()) - (await scrollY())).toBeLessThanOrEqual(2);
+    // A rolagem do End pode ainda estar assentando: um Home no meio dela é engolido pelo navegador.
+    let previous = -1;
+    await expect
+      .poll(
+        async () => {
+          const now = await scrollY();
+          const still = now === previous;
+          previous = now;
+          return still;
+        },
+        { intervals: [250] },
+      )
+      .toBe(true);
     await page.keyboard.press("Home");
     await expect.poll(scrollY).toBe(0);
 

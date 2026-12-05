@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { SceneFallback } from "./SceneFallback";
+
 // Three.js só entra neste chunk, carregado no cliente depois do primeiro desenho: nunca no
 // bundle inicial e nunca no servidor. O LCP é o título do Hero, não a cena.
 const SceneCanvas = dynamic(() => import("./Canvas"), { ssr: false });
@@ -42,14 +44,11 @@ export function SceneLayer() {
     <div
       aria-hidden="true"
       data-scene-layer
-      className="pointer-events-none fixed inset-0 -z-10"
-      style={{
-        background:
-          "radial-gradient(55% 45% at 78% 38%, color-mix(in oklab, var(--color-cyan-400) 13%, transparent), transparent 70%)," +
-          "radial-gradient(40% 40% at 90% 70%, color-mix(in oklab, var(--color-purple-600) 14%, transparent), transparent 70%)",
-      }}
+      className="scene-backdrop pointer-events-none fixed inset-0 -z-10"
     >
       {ready && !failed && <SceneCanvas onLost={() => setFailed(true)} route={pathname} />}
+      {failed && <SceneFallback />}
+      <div className="scene-shade absolute inset-0" />
     </div>
   );
 }

@@ -2,7 +2,28 @@
 
 > Detalha os 7 capítulos sugeridos em [04-3d-e-scroll §4.8](pesquisa/04-3d-e-scroll.md#48-storyboard-sugerido-navegação-híbrida) como cenas com **entrada, permanência e saída**. É só especificação: o código vem nas issues #19 (Lenis + GSAP), #20 (cena 3D), #21 (coreografia) e #22 (grafo de competências).
 >
-> Conceito da cena 3D (P06, ainda pendente): segue a recomendação da pesquisa, **núcleo digital / rede de nós**. Se o Guilherme escolher outro conceito, os capítulos 1, 2, 5 e 7 mudam; os demais continuam valendo.
+> **A cena 3D mudou (P06 revisada, #60).** Onde este documento fala em núcleo digital, rede de nós ou imagem estática da rede, vale a seção [Cena 3D atual](#cena-3d-atual). Textos, gatilhos e orçamento das partes sem 3D continuam como especificação.
+
+## Cena 3D atual
+
+Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (modelos CC0, em `public/models/`), notebook e segundo monitor modelados em código e uma placa por tecnologia de `src/content/technologies.ts`. Os capítulos são os de `src/scene/chapters/chapters.ts`, um por seção da Home; o scroll nativo interpola entre eles.
+
+| Seção | Câmera | Notebook | Monitor | Presença |
+|---|---|---|---|---|
+| `#hero` | mesa inteira, à direita do texto | nome e tecnologias | indicadores | 100% |
+| `#about` | aproxima do notebook pela esquerda | áreas de foco | indicadores | 45% |
+| `#experience` | vai ao monitor | nome e tecnologias | itens de experiência | 65% |
+| `#projects` | recua | nome e tecnologias | um projeto por vez | 30% |
+| `#events` | vista do lado da planta | nome e tecnologias | eventos | 55% |
+| `#contact` | fecha no notebook; tampa e placas se recolhem | nome e tecnologias | chamada de contato | 80% |
+
+- Seção sem dados repete as telas do Hero. As telas seguem o idioma da página e tudo o que mostram está no HTML.
+- A cena só desenha quando algo muda (`frameloop="demand"`): scroll, entrada, cursor, tema, idioma ou chegada de um modelo.
+- A partir de 1280 px há um indicador lateral com um link por seção.
+- **Movimento reduzido:** sem entrada animada nem parallax; a câmera salta de capítulo em capítulo.
+- **Celular (< 768 px):** só o notebook e o tampo em código, com as placas; nenhum modelo é baixado.
+- **Sem WebGL:** grade 2D das tecnologias.
+- **Orçamento:** modelos somam no máximo 1,5 MB (hoje 544 KB) e chegam depois da cena básica.
 
 ## 0. Regras que valem para todas as cenas
 
@@ -209,6 +230,6 @@ A infraestrutura comum (Lenis, registro dos plugins do GSAP, `matchMedia`, botã
 
 ## Pontos em aberto
 
-- **P06 (conceito da cena 3D):** este documento assume o núcleo digital / rede de nós, a recomendação da pesquisa.
+- **Cena 3D:** decidida (P06 revisada); ver [Cena 3D atual](#cena-3d-atual). Os capítulos 1, 2, 5 e 7 abaixo ainda descrevem a rede de nós e precisam ser reescritos junto com a #22 (competências).
 - **Competências na Home:** a [D04](decisoes.md) lista a Home sem um capítulo de Competências, mas o [§4.8](pesquisa/04-3d-e-scroll.md#48-storyboard-sugerido-navegação-híbrida) e a #22 o incluem. Este storyboard segue o §4.8 e põe Competências entre Projetos e Trajetória; se o Guilherme preferir, o capítulo pode ir para a página Sobre sem mudar os demais.
 - **Ids das âncoras (definitivos, fase 0):** `#hero`, `#about`, `#experience`, `#projects`, `#events`, `#contact`, iguais nos dois idiomas. Os indicadores são uma faixa dentro de `#about`, sem id próprio; Experiência e Eventos são seções separadas. Os `#inicio`, `#sobre`, `#indicadores` e `#trajetoria` citados acima são os nomes antigos.
