@@ -2,17 +2,19 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import type { WorldState } from "./chapters/chapters";
+import { createMonitor } from "./monitor";
 import { createNotebook, roundedSlab } from "./notebook";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
 import { lerpVec3 } from "./progress";
-import { dashboardTexture, interfaceTexture, labelTexture, logoTexture, type DashboardVariant } from "./textures";
-import { ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
+import { createShadows } from "./shadow";
+import { dashboardTexture, interfaceTexture, labelTexture, logoTexture } from "./textures";
+import { DESK, MONITOR, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
 
 /**
  * O mundo 3D do Digital Workspace, fora do React: dono de todas as geometrias, materiais e
  * texturas, e o único lugar que muta objetos Three.js. O componente só chama `update` no
  * useFrame e `dispose` ao desmontar. Três camadas, uma por direção do documento de P06:
- * - Digital Workspace: notebook sobre a mesa (`notebook.ts`) e janelas de interface em volta;
+ * - Digital Workspace: mesa, notebook (`notebook.ts`), monitor (`monitor.ts`), luz e sombra;
  * - Tech Ecosystem: placas 3D grossas, chanfradas, com o logo oficial (ou o nome) de cada tecnologia;
  * - Interactive Tech Interface: a tampa e as placas respondem ao scroll.
  */
@@ -34,25 +36,16 @@ export type FrameInput = WorldState & {
   pointerY: number;
 };
 
-const THIN = 0.05;
-const TILE_DEPTH = 0.2;
-const TILE_BEVEL = 0.035;
-const DASHBOARDS: readonly DashboardVariant[] = ["bars", "line", "ring"];
-
-/** Vidro fino (janelas) ou bloco grosso e chanfrado (tecnologia), centrado na origem. */
-function slabGeometry(width: number, height: number, thick: boolean) {
-  const radius = Math.min(width, height) * 0.09;
-  return roundedSlab(width, height, thick ? TILE_DEPTH : THIN, radius, thick ? TILE_BEVEL : 0);
-}
-
-function frontOf(thick: boolean) {
-  return (thick ? TILE_DEPTH / 2 + TILE_BEVEL : THIN / 2) + 0.004;
-}
+const TILE_DEPTH = 0.14;
+const TILE_BEVEL = 0.03;
+const FRONT = TILE_DEPTH / 2 + TILE_BEVEL + 0.004;
+/** Cabeça da luminária, de onde sai a luz quente. */
+const LAMP_LIGHT = [2.55, 1.3, -0.55] as const;
 
 type Slot = {
   panel: WorkspacePanel;
   group: THREE.Group;
-  face?: THREE.MeshBasicMaterial;
+  face: THREE.MeshBasicMaterial;
 };
 
 export type WorkspaceWorld = ReturnType<typeof createWorkspaceWorld>;
@@ -65,35 +58,33 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     return item;
   };
 
-  // Materiais compartilhados, todos foscos e baratos de compilar: vidro fino translúcido nas
-  // janelas; blocos mais densos nas tecnologias, para lerem como objetos, não como adesivos.
-  const glass = keep(
-    new THREE.MeshStandardMaterial({
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.35,
-      metalness: 0,
-      envMapIntensity: 0.45,
-      side: THREE.DoubleSide,
-    }),
-  );
+  // Blocos foscos e baratos de compilar, para as tecnologias lerem como objetos.
   const block = keep(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.4, metalness: 0.15, envMapIntensity: 0.55 }));
   const edge = keep(new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
   const tint = new THREE.Color();
 
-  root.add(new THREE.AmbientLight(0xffffff, 0.45));
+  // Luz: ambiente e principal do tema, quente da luminária, contraluz ciano e roxo e o brilho das telas.
+  const ambient = new THREE.AmbientLight(0xffffff, 0.4);
   const key = new THREE.DirectionalLight(0xffffff, 0.9);
   key.position.set(3, 5, 6);
-  root.add(key);
+  const lamp = new THREE.PointLight("#ffb46a", 0, 9, 1.6);
+  lamp.position.set(...LAMP_LIGHT);
+  const rimCyan = new THREE.DirectionalLight("#00e5ff", 0);
+  rimCyan.position.set(-6, 2, -4);
+  const rimPurple = new THREE.DirectionalLight("#a66be0", 0);
+  rimPurple.position.set(6, 1, -3);
+  const screens = new THREE.PointLight("#6fd8ff", 0, 4.5, 1.8);
+  screens.position.set(0, -0.2, 1.1);
+  root.add(ambient, key, lamp, rimCyan, rimPurple, screens);
 
-  // --- Digital Workspace + Tech Ecosystem: placas ---
+  // --- Tech Ecosystem: placas ao fundo ---
   const geometries = new Map<string, { body: THREE.BufferGeometry; edges: THREE.EdgesGeometry }>();
   const slots: Slot[] = panels.map((panel) => {
-    const thick = panel.kind === "tech";
-    const cacheKey = `${panel.size.join("x")}-${thick}`;
+    const [width, height] = panel.size;
+    const cacheKey = panel.size.join("x");
     let shared = geometries.get(cacheKey);
     if (!shared) {
-      const body = keep(slabGeometry(...panel.size, thick));
+      const body = keep(roundedSlab(width, height, TILE_DEPTH, Math.min(width, height) * 0.12, TILE_BEVEL));
       shared = { body, edges: keep(new THREE.EdgesGeometry(body, 40)) };
       geometries.set(cacheKey, shared);
     }
@@ -102,18 +93,18 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     group.position.set(...panel.stack);
     group.rotation.set(...panel.rotation);
 
-    const body = new THREE.Mesh(shared.body, thick ? block : glass);
+    const body = new THREE.Mesh(shared.body, block);
     body.renderOrder = 1;
     const outline = new THREE.LineSegments(shared.edges, edge);
     outline.renderOrder = 2;
     group.add(body, outline);
 
-    const [width, height] = panel.size;
-    const faceSize: [number, number] = thick ? [width * 0.62, width * 0.62] : [width * 0.94, height * 0.94];
-    const plane = keep(new THREE.PlaneGeometry(...faceSize));
+    // O nome escrito ocupa mais da placa que o logo, para continuar legível.
+    const side = width * (panel.logo ? 0.62 : 0.96);
+    const plane = keep(new THREE.PlaneGeometry(side, side));
     const face = keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, visible: false }));
     const faceMesh = new THREE.Mesh(plane, face);
-    faceMesh.position.z = frontOf(thick);
+    faceMesh.position.z = FRONT;
     faceMesh.renderOrder = 3;
     group.add(faceMesh);
 
@@ -121,11 +112,24 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     return { panel, group, face };
   });
 
-  // --- Digital Workspace: notebook e mesa ---
+  // --- Digital Workspace: mesa, notebook, monitor e sombras ---
   const notebook = createNotebook(keep);
-  root.add(notebook.group);
+  notebook.group.position.x = NOTEBOOK.x;
+  notebook.group.rotation.y = NOTEBOOK.yaw;
+  const monitor = createMonitor(keep);
+  const shadows = createShadows(keep, [
+    { x: NOTEBOOK.x, y: DESK.y, z: NOTEBOOK.depth / 2, width: NOTEBOOK.width * 1.35, depth: NOTEBOOK.depth * 1.35 },
+    { x: MONITOR.position[0], y: DESK.y, z: MONITOR.position[2], width: 1.7, depth: 1.1 },
+    { x: 3.1, y: DESK.y, z: -0.7, width: 0.9, depth: 0.9 },
+    { x: -3.3, y: DESK.y, z: 1.55, width: 0.8, depth: 0.8 },
+  ]);
+  root.add(notebook.deskTop, notebook.group, monitor.group, shadows.group);
 
   let palette: Palette | null = null;
+  let stage: THREE.Scene | null = null;
+  const reflect = () => {
+    if (stage && palette) stage.environmentIntensity = palette.dark ? 0.35 : 1;
+  };
   let disposed = false;
 
   return {
@@ -137,6 +141,8 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       const room = new RoomEnvironment();
       const environment = generator.fromScene(room, 0.04).texture;
       scene.environment = environment;
+      stage = scene;
+      reflect();
       room.dispose();
       generator.dispose();
       return () => {
@@ -147,7 +153,6 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
 
     /** Desenha as faces: logos (assíncronos), nomes e telas. `onReady` pede um quadro. */
     loadFaces(fontFamily: string, onReady: () => void) {
-      let dashboard = 0;
       const attachTo = (material: THREE.MeshBasicMaterial) => (texture: THREE.Texture) => {
         if (disposed) return texture.dispose();
         material.map = keep(texture);
@@ -156,13 +161,20 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         onReady();
       };
       attachTo(notebook.screen)(interfaceTexture(1, true));
-      slots.forEach(({ panel, face }, index) => {
-        if (!face) return;
+      attachTo(monitor.screen)(dashboardTexture("bars", 2));
+      for (const { panel, face } of slots) {
         const attach = attachTo(face);
         if (panel.logo) logoTexture(panel.logo).then(attach, () => undefined); // Sem o logo, fica o bloco.
         else if (panel.label) attach(labelTexture(panel.label, fontFamily));
-        else attach(dashboardTexture(DASHBOARDS[dashboard++ % DASHBOARDS.length], index + 1));
-      });
+      }
+    },
+
+    /** No celular: só o notebook, centrado, sobre o tampo em código. */
+    setCompact(compact: boolean) {
+      notebook.group.position.x = compact ? 0 : NOTEBOOK.x;
+      notebook.group.rotation.y = compact ? 0 : NOTEBOOK.yaw;
+      monitor.group.visible = !compact;
+      shadows.group.visible = !compact;
     },
 
     /** Mesa, luminária e planta (nada no celular). Devolve o cancelamento do que ainda não chegou. */
@@ -183,10 +195,18 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
 
     setPalette(next: Palette) {
       palette = next;
-      glass.color.copy(next.glass);
       block.color.copy(next.glass);
       notebook.setPalette(next);
-      for (const { panel, face } of slots) if (face && panel.kind === "tech") face.color.copy(next.ink);
+      monitor.setPalette(next);
+      ambient.intensity = next.dark ? 0.22 : 0.75;
+      key.intensity = next.dark ? 0.55 : 1.4;
+      key.color.set(next.dark ? "#b9c8ff" : "#fff6ea");
+      lamp.intensity = next.dark ? 14 : 3;
+      rimCyan.intensity = next.dark ? 0.9 : 0.15;
+      rimPurple.intensity = next.dark ? 0.9 : 0.15;
+      screens.intensity = next.dark ? 3 : 0;
+      reflect();
+      for (const { face } of slots) face.color.copy(next.ink);
     },
 
     update(input: FrameInput) {
@@ -203,13 +223,10 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       edge.color.copy(tint);
       edge.opacity = (palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow) * input.enter;
       notebook.setLook(tint, input.glow, input.enter);
-      glass.opacity = palette.glassOpacity * input.enter;
+      monitor.setLook(tint, input.glow, input.enter);
+      shadows.setOpacity((palette.dark ? 0.6 : 0.28) * input.enter);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3) * input.enter;
-      for (const { panel, face } of slots) {
-        if (!face) continue;
-        if (panel.kind !== "tech") face.color.copy(tint);
-        face.opacity = (panel.kind === "tech" ? 0.75 + 0.25 * input.glow : 0.25 + 0.4 * input.glow) * input.enter;
-      }
+      for (const { face } of slots) face.opacity = (0.7 + 0.25 * input.glow) * input.enter;
     },
 
     dispose() {

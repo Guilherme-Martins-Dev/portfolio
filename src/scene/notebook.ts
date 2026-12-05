@@ -39,7 +39,7 @@ export function roundedSlab(width: number, height: number, depth: number, radius
 }
 
 /**
- * Notebook e mesa, modelados em código (sem arquivo de modelo). Corpo opaco e fosco, para ler
+ * Notebook e tampo de mesa, modelados em código (sem arquivo de modelo). Corpo opaco e fosco, para ler
  * como objeto físico; a tela é um plano sem iluminação que recebe a textura em `screen.map`.
  */
 export function createNotebook(keep: Keep) {
@@ -62,8 +62,7 @@ export function createNotebook(keep: Keep) {
   // Mesa: tampo fino sob o notebook.
   const top = edged(keep(roundedSlab(DESK.width, DESK.depth, 0.08, 0.18)), desk);
   top.rotation.x = -Math.PI / 2;
-  top.position.set(0, DESK.y, DESK.z);
-  group.add(top);
+  top.position.set(0, DESK.y - 0.04, DESK.z);
 
   // Base: avança da dobradiça (z = 0) para o observador.
   const base = edged(keep(roundedSlab(width, depth, thickness, 0.12)), body);
@@ -114,15 +113,15 @@ export function createNotebook(keep: Keep) {
     },
 
     setPalette(palette: Palette) {
-      body.color.set(palette.dark ? "#2b3a63" : "#c3cede");
-      keys.color.set(palette.dark ? "#131c38" : "#8a99b4");
-      desk.color.set(palette.dark ? "#0e1730" : "#dfe6f2");
+      body.color.set(palette.dark ? "#30343e" : "#bcc2cc");
+      keys.color.set(palette.dark ? "#14161c" : "#7f8794");
+      desk.color.set(palette.dark ? "#161c2c" : "#dfe6f2");
       display.color.set(palette.dark ? "#070d1f" : "#101a38");
     },
 
     setLook(tint: THREE.Color, glow: number, opacity: number) {
       outline.color.copy(tint);
-      outline.opacity = (0.2 + 0.4 * glow) * opacity;
+      outline.opacity = (0.08 + 0.18 * glow) * opacity;
       for (const material of [body, keys, desk, display]) material.opacity = opacity;
       screen.color.copy(tint).lerp(WHITE, 0.35);
       screen.opacity = (0.6 + 0.35 * glow) * opacity;

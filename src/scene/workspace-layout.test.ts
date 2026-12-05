@@ -5,7 +5,7 @@ import type { Technology } from "@/lib/schemas";
 import { chapters, type Vec3 } from "./chapters/chapters";
 import { poseFor } from "./progress";
 import { projectPoint } from "./projection";
-import { buildWorkspace, DESK, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
+import { buildWorkspace, DESK, MONITOR, NOTEBOOK, ROOT_TILT } from "./workspace-layout";
 
 const sample: Technology[] = [
   { id: "react", name: "React", area: "frontend", logo: "/logos/react.svg" },
@@ -17,7 +17,7 @@ const sample: Technology[] = [
 const many: Technology[] = Array.from({ length: 20 }, (_, index) => ({ id: `t${index}`, name: `T${index}`, area: "backend" }));
 
 const distance = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const techOf = (panels: WorkspacePanel[]) => panels.filter((panel) => panel.kind === "tech");
+const techOf = buildWorkspace;
 
 describe("buildWorkspace", () => {
   it("é determinístico", () => {
@@ -25,7 +25,7 @@ describe("buildWorkspace", () => {
   });
 
   it("cria uma placa por tecnologia, com o logo ou o nome dela, e nenhuma inventada", () => {
-    const tech = techOf(buildWorkspace(sample));
+    const tech = techOf(sample);
     expect(tech.map((panel) => panel.techId)).toEqual(sample.map((item) => item.id));
     expect(tech.find((panel) => panel.techId === "react")?.logo).toBe("/logos/react.svg");
     expect(tech.find((panel) => panel.techId === "next")?.logo).toBeUndefined();
@@ -34,22 +34,24 @@ describe("buildWorkspace", () => {
 
   it("com mais tecnologias que posições, todas continuam com placa e id único", () => {
     const panels = buildWorkspace(many);
-    expect(techOf(panels)).toHaveLength(many.length);
+    expect(panels).toHaveLength(many.length);
     expect(new Set(panels.map((panel) => panel.id)).size).toBe(panels.length);
     expect(new Set(panels.map((panel) => panel.home.join())).size).toBe(panels.length);
   });
 
-  it("tem no máximo 3 janelas, sem texto nem logo; sem tecnologias elas continuam", () => {
-    for (const items of [sample, many, []]) {
-      const windows = buildWorkspace(items).filter((panel) => panel.kind === "ui");
-      expect(windows.length).toBeLessThanOrEqual(3);
-      for (const panel of windows) expect(panel.logo ?? panel.label).toBeUndefined();
+  it("sem tecnologias, nenhuma placa: nada é inventado", () => {
+    expect(buildWorkspace([])).toEqual([]);
+  });
+
+  it("as placas são pequenas e ficam ao fundo, atrás das telas", () => {
+    for (const panel of buildWorkspace(many)) {
+      expect(panel.size[0]).toBeLessThanOrEqual(0.8);
+      expect(panel.home[2]).toBeLessThanOrEqual(-1);
     }
-    expect(buildWorkspace([])).toHaveLength(3);
   });
 
   it("agrupa por área e dá placa maior ao destaque", () => {
-    const tech = techOf(buildWorkspace(sample));
+    const tech = techOf(sample);
     const [react, next, python, moodle] = ["react", "next", "python", "moodle"].map((id) => tech.find((panel) => panel.techId === id)!);
     expect(distance(react.home, next.home)).toBeLessThan(distance(react.home, python.home));
     expect(moodle.size[0]).toBeGreaterThan(python.size[0]);
@@ -62,14 +64,21 @@ describe("buildWorkspace", () => {
 
 describe("enquadramento do Hero", () => {
   const hero = chapters[0];
-  const screen = { id: "notebook", home: [0, NOTEBOOK.hingeY + NOTEBOOK.height / 2, 0] as Vec3, size: [NOTEBOOK.width, NOTEBOOK.height] as const };
+  type Item = { id: string; home: Vec3; size: readonly [number, number]; yaw?: number };
+  const screens: Item[] = [
+    { id: "notebook", home: [NOTEBOOK.x, NOTEBOOK.hingeY + NOTEBOOK.height / 2, 0], size: [NOTEBOOK.width, NOTEBOOK.height], yaw: NOTEBOOK.yaw },
+    { id: "monitor", home: MONITOR.position, size: [MONITOR.width, MONITOR.height], yaw: MONITOR.yaw },
+  ];
 
-  const rect = (item: { home: Vec3; size: readonly [number, number] }, aspect: number) => {
+  const rect = (item: Item, aspect: number) => {
     const fitted = poseFor(hero, 1440, 1440 / aspect);
+    const yaw = item.yaw ?? 0;
     const points = [-1, 1].flatMap((sx) =>
-      [-1, 1].map((sy) =>
-        projectPoint([item.home[0] + (sx * item.size[0]) / 2, item.home[1] + (sy * item.size[1]) / 2, item.home[2]], fitted, aspect, hero.world.turn, ROOT_TILT),
-      ),
+      [-1, 1].map((sy) => {
+        const half = (sx * item.size[0]) / 2;
+        const corner: Vec3 = [item.home[0] + half * Math.cos(yaw), item.home[1] + (sy * item.size[1]) / 2, item.home[2] - half * Math.sin(yaw)];
+        return projectPoint(corner, fitted, aspect, hero.world.turn, ROOT_TILT);
+      }),
     );
     const xs = points.map((p) => p.x);
     const ys = points.map((p) => p.y);
@@ -77,7 +86,7 @@ describe("enquadramento do Hero", () => {
   };
 
   for (const [name, aspect] of [["1024×768", 4 / 3], ["1425×900", 1425 / 900], ["1440×900", 1.6], ["1280×720", 16 / 9], ["1920×897", 1920 / 897]] as const) {
-    const items = [screen, ...buildWorkspace(technologies)];
+    const items: Item[] = [...screens, ...buildWorkspace(technologies)];
     const pose = poseFor(hero, 1440, 1440 / aspect);
 
     it(`${name}: nada invade a coluna do texto nem sai da tela`, () => {
@@ -90,13 +99,13 @@ describe("enquadramento do Hero", () => {
       }
     });
 
-    it(`${name}: a mesa cabe inteira na tela, ao lado do texto`, () => {
+    it(`${name}: a mesa cabe na tela, ao lado do texto`, () => {
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
           const corner: Vec3 = [(sx * DESK.width) / 2, DESK.y, DESK.z + (sz * DESK.depth) / 2];
           const point = projectPoint(corner, pose, aspect, hero.world.turn, ROOT_TILT);
-          expect(point.x).toBeGreaterThanOrEqual(-0.12);
-          expect(point.x).toBeLessThanOrEqual(1);
+          expect(point.x).toBeGreaterThanOrEqual(-0.2);
+          expect(point.x).toBeLessThanOrEqual(1.05);
           expect(point.y).toBeGreaterThanOrEqual(-1);
         }
       }

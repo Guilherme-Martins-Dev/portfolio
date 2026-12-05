@@ -76,6 +76,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   // Modelos 3D: só fora do celular, depois da cena básica.
   const desktop = size.width >= MOBILE_BREAKPOINT;
   useEffect(() => world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate), [world, desktop, invalidate]);
+  useEffect(() => {
+    world.setCompact(!desktop);
+    invalidate();
+  }, [world, desktop, invalidate]);
 
   // Tema: cores dos tokens. Reage à troca de tema sem recriar nada.
   useEffect(() => {

@@ -41,7 +41,7 @@ export const MOBILE_BREAKPOINT = 768;
 export const chapters: readonly SceneChapter[] = [
   {
     id: "hero",
-    camera: { position: [0, 2.4, 12], target: [-3.3, 0.2, 0], fov: 40 },
+    camera: { position: [0, 2.5, 13.9], target: [-3.8, -0.35, 0], fov: 40 },
     mobile: { position: [0, 0.4, 18.5], target: [0, 3.4, 0], fov: 50 },
     world: { spread: 0.85, turn: -0.18, hue: 0.05, glow: 0.75, lid: 1 },
   },
