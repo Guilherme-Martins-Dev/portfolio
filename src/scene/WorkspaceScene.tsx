@@ -133,7 +133,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     if (settled) smooth.current = target;
 
     // Entrada: ~1,3 s até assentar; depois, sem scroll nem cursor, a cena para de desenhar.
-    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, dt);
+    // Anda pelo tempo real (teto maior que o do scroll): em máquina lenta não se arrasta por quadros.
+    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, Math.min(delta, 0.1));
     if (1 - intro.current < 0.005) intro.current = 1;
     else settled = false;
 
@@ -143,7 +144,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     if (Math.abs(p.x - p.tx) + Math.abs(p.y - p.ty) > 0.001) settled = false;
 
     const { a, b, t } = segmentState(smooth.current, chapters.length);
-    applyCamera(camera as THREE.PerspectiveCamera, poseFor(chapters[a], size.width), poseFor(chapters[b], size.width), t);
+    applyCamera(camera as THREE.PerspectiveCamera, poseFor(chapters[a], size.width, size.height), poseFor(chapters[b], size.width, size.height), t);
     world.update({
       ...lerpWorld(chapters[a].world, chapters[b].world, t),
       enter: smootherstep(intro.current),

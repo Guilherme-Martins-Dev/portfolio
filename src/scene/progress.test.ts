@@ -11,7 +11,7 @@ describe("ledger de capítulos", () => {
 
   it("todo valor do mundo fica entre 0 e 1 (exceto o giro, limitado a ±45°)", () => {
     for (const { world, id } of chapters) {
-      for (const key of ["spread", "hue", "glow", "build"] as const) {
+      for (const key of ["spread", "hue", "glow", "lid"] as const) {
         expect(world[key], `${id}.${key}`).toBeGreaterThanOrEqual(0);
         expect(world[key], `${id}.${key}`).toBeLessThanOrEqual(1);
       }
@@ -81,7 +81,7 @@ describe("helpers", () => {
     expect(mid.turn).toBeCloseTo((a.turn + b.turn) / 2);
     expect(mid.hue).toBeCloseTo((a.hue + b.hue) / 2);
     expect(mid.glow).toBeCloseTo((a.glow + b.glow) / 2);
-    expect(mid.build).toBeCloseTo((a.build + b.build) / 2);
+    expect(mid.lid).toBeCloseTo((a.lid + b.lid) / 2);
   });
 
   it("damp converge sem ultrapassar o alvo", () => {

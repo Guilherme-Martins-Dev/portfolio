@@ -2,17 +2,18 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import type { WorldState } from "./chapters/chapters";
+import { createNotebook, roundedSlab } from "./notebook";
 import { lerpVec3 } from "./progress";
 import { dashboardTexture, interfaceTexture, labelTexture, logoTexture, type DashboardVariant } from "./textures";
-import { buildModules, PLATFORM, type WorkspacePanel } from "./workspace-layout";
+import { ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
 
 /**
  * O mundo 3D do Digital Workspace, fora do React: dono de todas as geometrias, materiais e
  * texturas, e o único lugar que muta objetos Three.js. O componente só chama `update` no
  * useFrame e `dispose` ao desmontar. Três camadas, uma por direção do documento de P06:
- * - Digital Workspace: tela central de vidro e janelas de interface em volta;
+ * - Digital Workspace: notebook sobre a mesa (`notebook.ts`) e janelas de interface em volta;
  * - Tech Ecosystem: placas 3D grossas, chanfradas, com o logo oficial (ou o nome) de cada tecnologia;
- * - Interactive Tech Interface: plataforma com grade e módulos que sobem e descem com o scroll.
+ * - Interactive Tech Interface: a tampa e as placas respondem ao scroll.
  */
 export type Palette = {
   dark: boolean;
@@ -37,49 +38,14 @@ const TILE_DEPTH = 0.2;
 const TILE_BEVEL = 0.035;
 const DASHBOARDS: readonly DashboardVariant[] = ["bars", "line", "ring"];
 
-function roundedShape(width: number, height: number) {
-  const radius = Math.min(width, height) * 0.09;
-  const x = -width / 2;
-  const y = -height / 2;
-  const shape = new THREE.Shape();
-  shape.moveTo(x + radius, y);
-  shape.lineTo(x + width - radius, y);
-  shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-  shape.lineTo(x + width, y + height - radius);
-  shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  shape.lineTo(x + radius, y + height);
-  shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-  shape.lineTo(x, y + radius);
-  shape.quadraticCurveTo(x, y, x + radius, y);
-  return shape;
-}
-
-/** Vidro fino (tela, janelas) ou bloco grosso e chanfrado (tecnologia), centrado na origem. */
+/** Vidro fino (janelas) ou bloco grosso e chanfrado (tecnologia), centrado na origem. */
 function slabGeometry(width: number, height: number, thick: boolean) {
-  const depth = thick ? TILE_DEPTH : THIN;
-  const geometry = new THREE.ExtrudeGeometry(roundedShape(width, height), {
-    depth,
-    bevelEnabled: thick,
-    bevelThickness: TILE_BEVEL,
-    bevelSize: TILE_BEVEL,
-    bevelSegments: 3,
-    curveSegments: 6,
-  });
-  geometry.translate(0, 0, -depth / 2);
-  return geometry;
+  const radius = Math.min(width, height) * 0.09;
+  return roundedSlab(width, height, thick ? TILE_DEPTH : THIN, radius, thick ? TILE_BEVEL : 0);
 }
 
 function frontOf(thick: boolean) {
   return (thick ? TILE_DEPTH / 2 + TILE_BEVEL : THIN / 2) + 0.004;
-}
-
-function gridGeometry(width: number, depth: number, step: number) {
-  const points: number[] = [];
-  for (let x = -width / 2; x <= width / 2 + 1e-6; x += step) points.push(x, 0, -depth / 2, x, 0, depth / 2);
-  for (let z = -depth / 2; z <= depth / 2 + 1e-6; z += step) points.push(-width / 2, 0, z, width / 2, 0, z);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-  return geometry;
 }
 
 type Slot = {
@@ -87,8 +53,6 @@ type Slot = {
   group: THREE.Group;
   face?: THREE.MeshBasicMaterial;
 };
-
-type Module = { mesh: THREE.Mesh; edges: THREE.LineSegments; height: number };
 
 export type WorkspaceWorld = ReturnType<typeof createWorkspaceWorld>;
 
@@ -100,33 +64,20 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     return item;
   };
 
-  // Materiais compartilhados. Vidro fino translúcido; blocos das tecnologias mais densos e com
-  // verniz (clearcoat), para lerem como objetos físicos, não como adesivos.
+  // Materiais compartilhados, todos foscos e baratos de compilar: vidro fino translúcido nas
+  // janelas; blocos mais densos nas tecnologias, para lerem como objetos, não como adesivos.
   const glass = keep(
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       transparent: true,
       depthWrite: false,
-      roughness: 0.16,
+      roughness: 0.35,
       metalness: 0,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 1.1,
+      envMapIntensity: 0.45,
       side: THREE.DoubleSide,
     }),
   );
-  const block = keep(
-    new THREE.MeshPhysicalMaterial({
-      transparent: true,
-      roughness: 0.22,
-      metalness: 0.1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.4,
-      sheen: 0.4,
-    }),
-  );
+  const block = keep(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.4, metalness: 0.15, envMapIntensity: 0.55 }));
   const edge = keep(new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
-  const grid = keep(new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
   const tint = new THREE.Color();
 
   root.add(new THREE.AmbientLight(0xffffff, 0.45));
@@ -169,31 +120,9 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     return { panel, group, face };
   });
 
-  // --- Interactive Tech Interface: plataforma e módulos ---
-  const platform = new THREE.Group();
-  platform.position.y = PLATFORM.y;
-  const base = new THREE.Mesh(keep(slabGeometry(PLATFORM.width, PLATFORM.depth, false)), glass);
-  base.rotation.x = -Math.PI / 2;
-  base.renderOrder = 0;
-  const baseEdges = new THREE.LineSegments(keep(new THREE.EdgesGeometry(base.geometry, 40)), edge);
-  baseEdges.rotation.x = -Math.PI / 2;
-  const lines = new THREE.LineSegments(keep(gridGeometry(PLATFORM.width - 0.4, PLATFORM.depth - 0.4, 0.5)), grid);
-  lines.position.y = THIN / 2 + 0.002;
-  platform.add(base, baseEdges, lines);
-
-  const cube = keep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
-  const cubeEdges = keep(new THREE.EdgesGeometry(cube));
-  const modules: Module[] = buildModules().map((item) => {
-    const mesh = new THREE.Mesh(cube, block);
-    mesh.position.set(item.x, THIN / 2, item.z);
-    mesh.scale.set(item.size, item.height, item.size);
-    const edges = new THREE.LineSegments(cubeEdges, edge);
-    edges.position.copy(mesh.position);
-    edges.scale.copy(mesh.scale);
-    platform.add(mesh, edges);
-    return { mesh, edges, height: item.height };
-  });
-  root.add(platform);
+  // --- Digital Workspace: notebook e mesa ---
+  const notebook = createNotebook(keep);
+  root.add(notebook.group);
 
   let palette: Palette | null = null;
   let disposed = false;
@@ -218,18 +147,19 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     /** Desenha as faces: logos (assíncronos), nomes e telas. `onReady` pede um quadro. */
     loadFaces(fontFamily: string, onReady: () => void) {
       let dashboard = 0;
+      const attachTo = (material: THREE.MeshBasicMaterial) => (texture: THREE.Texture) => {
+        if (disposed) return texture.dispose();
+        material.map = keep(texture);
+        material.visible = true;
+        material.needsUpdate = true;
+        onReady();
+      };
+      attachTo(notebook.screen)(interfaceTexture(1, true));
       slots.forEach(({ panel, face }, index) => {
         if (!face) return;
-        const attach = (texture: THREE.Texture) => {
-          if (disposed) return texture.dispose();
-          face.map = keep(texture);
-          face.visible = true;
-          face.needsUpdate = true;
-          onReady();
-        };
+        const attach = attachTo(face);
         if (panel.logo) logoTexture(panel.logo).then(attach, () => undefined); // Sem o logo, fica o bloco.
         else if (panel.label) attach(labelTexture(panel.label, fontFamily));
-        else if (panel.kind === "screen") attach(interfaceTexture(index + 1, true));
         else attach(dashboardTexture(DASHBOARDS[dashboard++ % DASHBOARDS.length], index + 1));
       });
     },
@@ -238,7 +168,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       palette = next;
       glass.color.copy(next.glass);
       block.color.copy(next.glass);
-      block.sheenColor.copy(next.cyan);
+      notebook.setPalette(next);
       for (const { panel, face } of slots) if (face && panel.kind === "tech") face.color.copy(next.ink);
     },
 
@@ -247,21 +177,15 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       for (const { panel, group } of slots) group.position.set(...lerpVec3(panel.stack, panel.home, spread));
 
       root.rotation.y = input.turn + input.pointerX * 0.12;
-      root.rotation.x = input.pointerY * 0.06;
+      root.rotation.x = ROOT_TILT + input.pointerY * 0.04;
+      notebook.setLid(input.lid * input.enter);
 
-      const lift = (0.12 + 0.88 * input.build) * input.enter;
-      for (const item of modules) {
-        const height = Math.max(0.02, item.height * lift);
-        item.mesh.scale.y = height;
-        item.edges.scale.y = height;
-      }
 
       if (!palette) return;
       tint.copy(palette.cyan).lerp(palette.purple, input.hue);
       edge.color.copy(tint);
       edge.opacity = (palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow) * input.enter;
-      grid.color.copy(tint);
-      grid.opacity = (palette.dark ? 0.18 : 0.22) * input.enter;
+      notebook.setLook(tint, input.glow, input.enter);
       glass.opacity = palette.glassOpacity * input.enter;
       block.opacity = Math.min(1, palette.glassOpacity + 0.3) * input.enter;
       for (const { panel, face } of slots) {
