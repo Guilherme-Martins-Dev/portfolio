@@ -4,8 +4,8 @@ import { profile } from "@/content";
 
 /**
  * Hero da Home: nome (h1 renderizado no servidor, é o LCP), posicionamento e CTAs.
- * Os dois espaços reservados têm tamanho fixo para não deslocar o layout (CLS) quando
- * a foto (#4) e a cena 3D (#20) entrarem.
+ * Os dois espaços reservados, sem borda, mantêm a coluna da direita: um para a foto (#4), outro
+ * para a cena 3D que fica atrás. Tamanho fixo, sem deslocar o layout (CLS).
  */
 export function Hero() {
   const t = useTranslations("Hero");
@@ -36,10 +36,9 @@ export function Hero() {
       </div>
 
       <div className="flex flex-col gap-6 md:flex-row md:items-center">
-        {/* TODO(guilherme): trocar pela foto profissional quando a #4 entregar (D13). */}
-        <div aria-hidden className="h-72 w-56 rounded-lg border border-dashed border-border" />
-        {/* Espaço da cena 3D (#20), com fallback 2D; tamanho fixo para evitar CLS. */}
-        <div aria-hidden className="hidden h-72 w-72 rounded-full border border-dashed border-border md:block" />
+        {/* TODO(guilherme): colocar aqui a foto profissional quando a #4 entregar (D13). */}
+        <div aria-hidden className="h-72 w-56" />
+        <div aria-hidden className="hidden h-72 w-72 md:block" />
       </div>
     </div>
   );

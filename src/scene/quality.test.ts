@@ -32,6 +32,10 @@ describe("governador de qualidade", () => {
     expect(governor.dpr).toBe(0.75);
   });
 
+  it("age também em máquina muito lenta (poucos quadros por segundo)", () => {
+    expect(feed(createQualityGovernor(1.5), 250, 30)).toBe(1.25);
+  });
+
   it("ignora pausas (aba escondida, retomada depois de parar), que não são custo da cena", () => {
     const governor = createQualityGovernor(1.5);
     expect(feed(governor, 500, 200)).toBeNull();
