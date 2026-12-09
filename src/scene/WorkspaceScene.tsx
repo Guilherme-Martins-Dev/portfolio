@@ -11,6 +11,7 @@ import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smooth
 import { createQualityGovernor } from "./quality";
 import { projectCount, projectIndexAt, screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
+import { usePausa } from "./usePausa";
 import { useScrollProgress } from "./useScrollProgress";
 import { buildWorkspace } from "./workspace-layout";
 import { createWorkspaceWorld, type Palette } from "./workspace-world";
@@ -76,6 +77,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   // Sistema OU botão "Reduzir efeitos": sem entrada animada, sem parallax, câmera salta.
   const reducedMotion = useReducedMotion();
   useScrollProgress(reducedMotion, route);
+  // Aba escondida ou canvas fora da tela: a cena ignora scroll e cursor e não pede quadros.
+  const paused = usePausa(gl.domElement, invalidate);
 
   const world = useMemo(() => createWorkspaceWorld(buildWorkspace(technologies)), []);
   useEffect(() => () => world.dispose(), [world]);
@@ -121,16 +124,23 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       return;
     }
     const move = (event: PointerEvent) => {
+      if (paused.current) return;
       target.tx = (event.clientX / window.innerWidth) * 2 - 1;
       target.ty = (event.clientY / window.innerHeight) * 2 - 1;
       invalidate();
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
-  }, [reducedMotion, invalidate]);
+  }, [reducedMotion, invalidate, paused]);
 
   // O scroll pede um frame; sem scroll, nenhum frame.
-  useEffect(() => sceneScroll.subscribe(invalidate), [invalidate]);
+  useEffect(
+    () =>
+      sceneScroll.subscribe(() => {
+        if (!paused.current) invalidate();
+      }),
+    [invalidate, paused],
+  );
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -191,7 +201,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     });
 
     idle.current = settled;
-    if (!settled) invalidate();
+    if (!settled && !paused.current) invalidate();
   });
 
   return <primitive object={world.root} />;
