@@ -16,21 +16,22 @@ export async function sceneReady(page: Page) {
 
 /**
  * Espera a cena parar de desenhar e devolve o total de quadros. Sem prazo fixo: com GPU por
- * software (CI), os primeiros quadros levam segundos. O mínimo de 10 quadros garante que a
- * entrada animada já passou (com movimento reduzido não há entrada: basta o primeiro).
+ * software (CI), os primeiros quadros levam segundos. Enquanto espera os modelos a cena também fica
+ * parada, mas invisível: só conta como parada a que já apareceu (ou já desenhou bastante e se
+ * apagou, fora da Home).
  */
 export async function parkedFrames(page: Page): Promise<number> {
-  const reduced = await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let last = -1;
   await expect
     .poll(
       async () => {
         const now = await frames(page);
-        const parked = now === last && now >= (reduced ? 1 : 10);
+        const shown = await page.locator("canvas").evaluate((canvas) => Number(canvas.style.opacity) > 0);
+        const parked = now === last && (shown || now >= 10);
         last = now;
         return parked;
       },
-      { intervals: [1000], timeout: 20_000, message: "a cena nunca parou de desenhar" },
+      { intervals: [1000], timeout: 45_000, message: "a cena nunca parou de desenhar" },
     )
     .toBe(true);
   return last;
