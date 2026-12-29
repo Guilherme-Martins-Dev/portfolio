@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { lerp } from "./progress";
 import type { Palette } from "./workspace-world";
 import { keyboardKeys, KEYBOARD_UNITS } from "./keyboard-layout";
-import { DESK, NOTEBOOK, PORT } from "./workspace-layout";
+import { DESK, NOTEBOOK, PORT, STAND } from "./workspace-layout";
 
 type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
@@ -157,9 +157,9 @@ export type StationMaterials = ReturnType<typeof createStationMaterials>;
  */
 export function createNotebook(keep: Keep) {
   const group = new THREE.Group();
-  const { width, height, depth, thickness, hingeY, hingeZ, tilt, screenWidth, screenHeight, lidY } = NOTEBOOK;
+  const { width, height, depth, thickness, hingeY, hingeZ, tilt, screenWidth, screenHeight, lidY, lidClosedY } = NOTEBOOK;
   const materials = createStationMaterials(keep);
-  const { aluminium, metal, keys, rubber, legends } = materials;
+  const { aluminium, keys, rubber, legends } = materials;
 
   const desk = keep(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.05, envMapIntensity: 0.25, transparent: true }));
   const display = keep(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true }));
@@ -212,9 +212,9 @@ export function createNotebook(keep: Keep) {
   const trackpad = new THREE.Mesh(keep(flat(0.75, 0.45, 0.003, 0.03, 0, 0.003, 1.19)), aluminium);
   laptop.add(trackpad);
 
-  // Dobradiça e pés de borracha.
-  const hinges = [-0.72, 0.72].map((x) => new THREE.CylinderGeometry(0.032, 0.032, 0.34, 16).rotateZ(Math.PI / 2).translate(x, 0.012, 0.005));
-  laptop.add(merged(keep, metal, hinges));
+  // Dobradiça inteiriça, que fecha o vão entre a base e a tampa, e pés de borracha.
+  const barrel = new THREE.CylinderGeometry(0.03, 0.03, width - 0.3, 20).rotateZ(Math.PI / 2).translate(0, 0.004, 0.008);
+  laptop.add(merged(keep, aluminium, [barrel]));
   const feet = [-1.02, 1.02].flatMap((x) => [0.12, depth - 0.07].map((z) => new THREE.CylinderGeometry(0.035, 0.03, 0.022, 16).translate(x, -thickness - 0.009, z)));
   laptop.add(merged(keep, rubber, feet));
 
@@ -241,24 +241,34 @@ export function createNotebook(keep: Keep) {
   lid.add(shell, glassPlane, content, reflection, webcam, eye, led);
   laptop.add(lid);
 
-  // Suporte: plataforma inclinada sob a base, travas na frente e duas laterais até a mesa.
-  const stand: THREE.BufferGeometry[] = [
-    flat(1.9, 1.2, 0.04, 0.06, 0, -thickness - 0.04, 0.82, 0.008).translate(0, hingeY, hingeZ),
-    ...[-0.7, 0.7].map((x) => block(0.2, 0.15, 0.04, x, -thickness / 2 - 0.015, depth + 0.025).translate(0, hingeY, hingeZ)),
-    ...[-0.7, 0.7].map((x) => block(0.16, 0.035, 0.14, x, -thickness - 0.045, depth - 0.04).translate(0, hingeY, hingeZ)),
-  ];
-  // As peças inclinadas giram em torno da dobradiça, como a base.
-  for (const part of stand) part.translate(0, -hingeY, -hingeZ).rotateX(tilt).translate(0, hingeY, hingeZ);
-  const under = (z: number) => hingeY - z * Math.sin(tilt) - (thickness + 0.06) * Math.cos(tilt);
+  // Suporte: chapa na mesa, braços até a base, travessa e travas que seguram a frente.
   const floor = DESK.y;
-  for (const x of [-0.86, 0.86]) {
-    stand.push(block(0.07, 0.035, 0.96, x, floor + 0.0175, hingeZ + 0.58));
-    for (const z of [0.3, 1.02]) {
-      const at = hingeZ + z * Math.cos(tilt);
-      stand.push(block(0.07, under(z) - floor, 0.11, x, (under(z) + floor) / 2, at));
-    }
+  /** Ponto logo abaixo da base, a `z` da dobradiça, em coordenadas do conjunto. */
+  const under = (z: number) => {
+    const drop = thickness + 0.03;
+    return { y: hingeY - z * Math.sin(tilt) - drop * Math.cos(tilt), z: hingeZ + z * Math.cos(tilt) - drop * Math.sin(tilt) };
+  };
+  /** Barra reta entre dois pontos do plano lateral. */
+  const arm = (x: number, from: { y: number; z: number }, to: { y: number; z: number }) => {
+    const [dy, dz] = [to.y - from.y, to.z - from.z];
+    return new THREE.BoxGeometry(STAND.armWidth, 0.055, Math.hypot(dy, dz))
+      .rotateX(-Math.atan2(dy, dz))
+      .translate(x, (from.y + to.y) / 2, (from.z + to.z) / 2);
+  };
+  const plate = under(0.9);
+  const stand: THREE.BufferGeometry[] = [
+    flat(STAND.width, STAND.front - STAND.back, STAND.height, 0.08, 0, floor + STAND.height / 2, (STAND.front + STAND.back) / 2, 0.008),
+    block(STAND.armX * 2, 0.07, 0.05, 0, under(STAND.armFrontZ).y - 0.05, under(STAND.armFrontZ).z - 0.05),
+    block(1.7, 0.035, 0.9, 0, 0, 0).rotateX(tilt).translate(0, plate.y, plate.z),
+  ];
+  for (const x of [-STAND.armX, STAND.armX]) {
+    stand.push(arm(x, { y: floor + 0.03, z: STAND.front - 0.06 }, under(STAND.armFrontZ)));
+    stand.push(arm(x, { y: floor + 0.03, z: STAND.back + 0.2 }, under(STAND.armBackZ)));
+    // Trava na frente da base, segurando o notebook.
+    stand.push(block(0.2, 0.15, 0.04, x, -thickness / 2 - 0.015, depth + 0.025).rotateX(tilt).translate(0, hingeY, hingeZ));
   }
-  const support = merged(keep, metal, stand);
+  const silver = keep(new THREE.MeshStandardMaterial({ color: "#d3d8e2", roughness: 0.3, metalness: 0.65, transparent: true }));
+  const support = merged(keep, silver, stand);
   group.add(support);
 
   const casters = [base, shell, support];
@@ -273,6 +283,7 @@ export function createNotebook(keep: Keep) {
 
     setLid(open: number) {
       lid.rotation.x = lerp(LID_CLOSED, LID_OPEN, open);
+      lid.position.y = lerp(lidClosedY, lidY, open);
     },
 
     setPalette(palette: Palette) {
@@ -291,7 +302,7 @@ export function createNotebook(keep: Keep) {
     /** `power`: 0 = tela apagada, 1 = acesa. `presence`: 0 = fora de cena, 1 = inteiro. */
     setLook(glow: number, power: number, presence: number) {
       group.visible = presence > 0;
-      for (const material of [...Object.values(materials), display, lens]) material.opacity = presence;
+      for (const material of [...Object.values(materials), silver, display, lens]) material.opacity = presence;
       glass.opacity = GLASS_OPACITY * presence;
       screen.opacity = (0.85 + 0.15 * glow) * power * presence;
     },

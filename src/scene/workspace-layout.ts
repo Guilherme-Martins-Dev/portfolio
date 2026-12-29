@@ -37,20 +37,23 @@ export const NOTEBOOK = {
   height: 1.44,
   depth: 1.5,
   thickness: 0.09,
-  hingeY: -0.58,
+  hingeY: -0.48,
   hingeZ: -0.2,
   tilt: 0.21,
   screenWidth: 2.1,
   screenHeight: 1.31,
-  /** Eixo da tampa acima do tampo da base. */
-  lidY: 0.03,
+  /** Eixo da tampa acima do tampo da base, aberta (encostada) e fechada (livre das teclas). */
+  lidY: 0.008,
+  lidClosedY: 0.035,
   /** Ângulo da tampa aberta em relação à vertical do mundo; negativo, inclinada para trás. */
   lidOpen: -0.14,
 } as const;
+/** Suporte: chapa apoiada na mesa (`z` em coordenadas do conjunto) e braços até a base, em `x`. */
+export const STAND = { width: 1.7, back: -0.05, front: 0.84, height: 0.045, armX: 0.72, armWidth: 0.17, armFrontZ: 1.4, armBackZ: 0.5 } as const;
 /** Teclado externo com fio, à frente do suporte. `x` e `z` são o centro. */
 export const KEYBOARD = { x: -1.3, z: 2.08, width: 1.7, depth: 0.64, height: 0.065, tilt: 0.05, yaw: 0.05 } as const;
 /** Mouse com fio, à direita do teclado. */
-export const MOUSE = { x: 0.08, z: 2.1, width: 0.33, depth: 0.55, height: 0.19, yaw: -0.08 } as const;
+export const MOUSE = { x: 0.1, z: 2.1, width: 0.36, depth: 0.58, height: 0.19, yaw: -0.08, pitch: 0.2 } as const;
 /** Portas laterais onde os cabos entram, em coordenadas da base: `side` -1 é a esquerda. */
 export const PORT = { z: 0.45, teclado: -1, mouse: 1 } as const;
 
@@ -72,8 +75,10 @@ export function stationBoxes() {
   const base = corners([-half, half], [-thickness, 0], [0, depth]);
   const lid = corners([-half, half], [0, height], [0]).map((point) => move(turnX(point, lidOpen - tilt), [0, lidY, 0]));
   const laptop = [...base, ...lid].map(laptopPoint);
-  // O suporte apoia a base: os pés dele ficam na mesa, por baixo dela.
-  const stand = corners([-0.95, 0.95], [0], [0.15, 1.02]).map(([x, , z]): Vec3 => [laptopPoint([x, 0, z])[0], DESK.y, laptopPoint([x, 0, z])[2]]);
+  // O suporte apoia a base: a chapa dele fica na mesa, por baixo do notebook.
+  const stand = corners([-STAND.width / 2, STAND.width / 2], [0, STAND.height], [STAND.back, STAND.front]).map(([x, y, z]): Vec3 =>
+    move(turnY([x, 0, z], NOTEBOOK.yaw), [NOTEBOOK.x, DESK.y + y, 0]),
+  );
   const onDesk = (piece: typeof KEYBOARD | typeof MOUSE) =>
     corners([-piece.width / 2, piece.width / 2], [0, piece.height], [-piece.depth / 2, piece.depth / 2]).map((point) =>
       move(turnY(point, piece.yaw), [piece.x, DESK.y, piece.z]),

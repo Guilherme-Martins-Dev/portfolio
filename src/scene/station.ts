@@ -59,20 +59,30 @@ export function createStation(keep: Keep, materials: StationMaterials) {
   const feet = [-0.7, 0.7].map((x) => block(0.14, 0.045, 0.06, x, 0.022, -KEYBOARD.depth / 2 + 0.06));
   keyboard.add(deck, merged(keep, rubber, feet));
 
-  // Mouse: casca meia-elipse, divisão dos botões e roda.
+  // Mouse: corpo escuro, com os dois botões e o apoio da mão por cima (os vãos aparecem como frisos)
+  // e a rodinha entre os botões. A frente sobe um pouco, para os botões serem vistos da câmera.
   const mouse = new THREE.Group();
-  mouse.position.set(MOUSE.x, DESK.y + 0.012, MOUSE.z);
-  mouse.rotation.y = MOUSE.yaw;
-  const dome = keep(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2));
-  dome.scale(MOUSE.width / 2, MOUSE.height - 0.012, MOUSE.depth / 2);
-  const body = new THREE.Mesh(dome, plastic);
+  mouse.position.set(MOUSE.x, DESK.y + 0.065, MOUSE.z);
+  mouse.rotation.set(MOUSE.pitch, MOUSE.yaw, 0, "YXZ");
+  const rise = MOUSE.height - 0.012;
+  /** Pedaço da casca: topo achatado, como num mouse, em vez de meia bola. */
+  const shellPart = (phi: number, length: number, from: number, to: number, grow: number) => {
+    const geometry = keep(new THREE.SphereGeometry(1, 24, 14, phi, length, from, to - from));
+    const points = geometry.getAttribute("position");
+    for (let i = 0; i < points.count; i++) points.setY(i, Math.sign(points.getY(i)) * Math.abs(points.getY(i)) ** 0.45);
+    geometry.computeVertexNormals();
+    return geometry.scale((MOUSE.width / 2) * grow, rise * grow, (MOUSE.depth / 2) * grow);
+  };
+  const body = new THREE.Mesh(shellPart(0, Math.PI * 2, 0, Math.PI / 2, 1), rubber);
+  const rim = Math.PI / 2 - 0.16;
+  const buttons = [Math.PI + 0.12, Math.PI * 1.5 + 0.17].map((phi) => new THREE.Mesh(shellPart(phi, Math.PI / 2 - 0.29, 0.02, rim, 1.045), plastic));
+  const palm = new THREE.Mesh(shellPart(0.07, Math.PI - 0.14, 0, rim, 1.045), plastic);
   const sole = new THREE.Mesh(keep(new THREE.CylinderGeometry(1, 0.94, 0.012, 32)), rubber);
   sole.scale.set(MOUSE.width / 2, 1, MOUSE.depth / 2);
   sole.position.y = -0.006;
-  const height = (z: number) => (MOUSE.height - 0.012) * Math.sqrt(1 - (z / (MOUSE.depth / 2)) ** 2);
-  const split = [-0.21, -0.17, -0.06, -0.02].map((z) => block(0.006, 0.006, 0.042, 0, height(z), z));
-  const wheel = new THREE.CylinderGeometry(0.035, 0.035, 0.028, 20).rotateZ(Math.PI / 2).translate(0, height(-0.115) - 0.012, -0.115);
-  mouse.add(body, sole, merged(keep, rubber, [...split, wheel]));
+  const wheel = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.055, 0.055, 0.042, 20).rotateZ(Math.PI / 2)), metal);
+  wheel.position.set(0, rise - 0.002, -0.12);
+  mouse.add(body, ...buttons, palm, sole, wheel);
 
   // Cabos com fio e os plugues encaixados nas portas.
   const paths = cablePaths();
