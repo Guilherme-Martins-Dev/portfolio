@@ -21,6 +21,7 @@ Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (
 - **Pendências do mergulho:** `TODO(guilherme)`: links de demo, estudos de caso, situação e autoria dos três projetos de código público, conferir os passos de cada `flow` e a situação do NeuroSim 3D.
 - **Do card à ficha:** o card inteiro leva a `/projetos/<slug>`; o título viaja de um lugar ao outro em 320 ms (View Transitions), sem animação com movimento reduzido.
 - **Entrada** (1,4 s, depois dos modelos ou de 1,2 s de espera): a mesa emerge, a câmera se aproxima, a tampa abre, as telas e a luminária acendem e as placas saem. Quem chega fora do Hero vê só o esmaecer.
+- **Luz e materiais:** o ambiente refletido é um estúdio em código (`src/scene/studio.ts`), sem arquivo HDR. A luz principal projeta sombra real sobre a mesa, redesenhada só quando as peças mudam; tablet e máquina que chega ao menor DPR ficam só com as manchas de contato.
 - Seção sem conteúdo não existe na página, e a cena pula o capítulo dela. As telas seguem o idioma da página e tudo o que mostram está no HTML.
 - A cena só desenha quando algo muda (`frameloop="demand"`): scroll, entrada, cursor, tema, idioma ou chegada de um modelo.
 - A partir de 1280 px há um indicador lateral com um link por seção.

@@ -1,13 +1,14 @@
 import * as THREE from "three";
 
-import { roundedSlab } from "./notebook";
+import { chamferedSlab, createGlass } from "./notebook";
 import type { Palette } from "./workspace-world";
 import { DESK, MONITOR } from "./workspace-layout";
 
 type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
-const BEZEL = 0.09;
-const DEPTH = 0.1;
+const BEZEL = 0.035;
+const DEPTH = 0.05;
+const BEVEL = 0.012;
 /** Perto de 3 px com o monitor em primeiro plano. */
 const SCAN_HEIGHT = 0.009;
 
@@ -19,11 +20,15 @@ export function createMonitor(keep: Keep) {
   group.position.set(x, y, z);
   group.rotation.y = MONITOR.yaw;
 
-  const body = keep(new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.6, envMapIntensity: 0.7, transparent: true }));
+  const body = keep(new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.2 }));
+  const metal = keep(new THREE.MeshStandardMaterial({ color: "#9aa0a8", roughness: 0.35, metalness: 0.9 }));
   const display = keep(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true }));
   const screen = keep(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, visible: false }));
 
-  const shell = new THREE.Mesh(keep(roundedSlab(width + BEZEL, height + BEZEL, DEPTH, 0.06)), body);
+  const shell = new THREE.Mesh(keep(chamferedSlab(width + BEZEL, height + BEZEL, DEPTH, 0.045, BEVEL)), body);
+  // Eletrônica atrás do painel, menor que ele: de frente não aparece, de lado dá a espessura real.
+  const back = new THREE.Mesh(keep(chamferedSlab(width * 0.55, height * 0.55, 0.1, 0.08, BEVEL)), body);
+  back.position.z = -DEPTH / 2 - 0.045;
   const glass = new THREE.Mesh(keep(new THREE.PlaneGeometry(width - 0.04, height - 0.04)), display);
   glass.position.z = DEPTH / 2 + 0.003;
   const content = new THREE.Mesh(keep(new THREE.PlaneGeometry(width - 0.12, height - 0.12)), screen);
@@ -40,15 +45,21 @@ export function createMonitor(keep: Keep) {
   scan.renderOrder = 4;
   scan.visible = false;
 
+  const reflection = new THREE.Mesh(glass.geometry, createGlass(keep));
+  reflection.position.z = DEPTH / 2 + 0.01;
+  reflection.renderOrder = 5;
+
   // Haste e pé até a mesa.
   const drop = y - DESK.y;
-  const neck = new THREE.Mesh(keep(new THREE.BoxGeometry(0.2, drop - 0.2, 0.08)), body);
-  neck.position.set(0, -drop / 2 - 0.1, -0.12);
-  const foot = new THREE.Mesh(keep(roundedSlab(1, 0.6, 0.05, 0.12)), body);
+  const neck = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.085, 0.1, drop - 0.1, 24)), metal);
+  neck.scale.z = 0.45;
+  neck.position.set(0, -drop / 2 - 0.05, -0.12);
+  const foot = new THREE.Mesh(keep(chamferedSlab(0.95, 0.6, 0.035, 0.27, 0.01, 24)), metal);
   foot.rotation.x = -Math.PI / 2;
-  foot.position.set(0, -drop + 0.025, 0);
+  foot.position.set(0, -drop + 0.0175, -0.04);
+  for (const part of [shell, back, neck, foot]) part.castShadow = true;
 
-  group.add(shell, glass, content, scan, neck, foot);
+  group.add(shell, back, glass, content, scan, reflection, neck, foot);
 
   return {
     group,
@@ -67,7 +78,7 @@ export function createMonitor(keep: Keep) {
     },
 
     setPalette(palette: Palette) {
-      body.color.set(palette.dark ? "#1c1f26" : "#5c6575");
+      body.color.set(palette.dark ? "#15171c" : "#23262d");
       display.color.set(palette.dark ? "#070d1f" : "#101a38");
     },
 

@@ -31,7 +31,7 @@ export const NOTEBOOK = { x: -1.2, yaw: 0.12, width: 3.4, height: 2.15, depth: 2
 /** Segundo monitor, à direita; `position` é o centro da tela. */
 export const MONITOR = { width: 2.5, height: 1.5, position: [1.95, -0.02, -0.15] as Vec3, yaw: -0.24 } as const;
 /** No mergulho, as placas do projeto em foco pousam na mesa, entre os cards e o pé do monitor, em miniatura. */
-export const DOCK = { x: 1.22, z: -0.3, gap: 0.31, scale: 0.42 } as const;
+export const DOCK = { x: 1.28, z: -0.3, gap: 0.34, scale: 0.42 } as const;
 /** Inclinação do conjunto para o observador, para o teclado e a mesa aparecerem. */
 export const ROOT_TILT = 0.06;
 

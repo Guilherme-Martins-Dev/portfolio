@@ -12,7 +12,7 @@ import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introS
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
 import { projectFocus } from "./project-focus";
 import { buttonRects, hitButton, projectScreenFor } from "./project-screen";
-import { createQualityGovernor } from "./quality";
+import { createQualityGovernor, DPR_STEPS } from "./quality";
 import { screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
 import { usePausa } from "./usePausa";
@@ -230,6 +230,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     } else if (nextDpr !== null) {
       setDpr(nextDpr);
       window.__sceneDpr = nextDpr;
+      // No menor DPR, a próxima economia é a sombra real, antes de desistir da cena.
+      if (nextDpr === DPR_STEPS.at(-1)) world.dropCastShadow();
     }
 
     // Fora da Home a cena se apaga e para de desenhar; na volta, já aparece na pose certa.
