@@ -42,15 +42,29 @@ async function withLink(page: Page) {
 
 const cursor = (page: Page) => page.evaluate(() => document.body.style.cursor);
 
-test("os cards ficam numa coluna à esquerda, cada um com perto de uma tela", async ({ page }) => {
+test("os cards ficam numa coluna à esquerda, um por tela e o primeiro logo abaixo do título", async ({ page }) => {
   await page.goto("/pt");
   const boxes = await cards(page).evaluateAll((nodes) =>
-    nodes.map((node) => ({ right: node.getBoundingClientRect().right, item: node.closest("li")!.getBoundingClientRect().height })),
+    nodes.map((node) => {
+      const { top, bottom, right } = node.getBoundingClientRect();
+      return { right, middle: (top + bottom) / 2 };
+    }),
   );
   expect(boxes.length).toBeGreaterThan(1);
-  for (const { right, item } of boxes) {
+  for (const [index, { right, middle }] of boxes.entries()) {
     expect(right).toBeLessThanOrEqual(1280 * 0.46);
-    expect(item).toBeGreaterThanOrEqual(720 * 0.75);
+    if (index > 0) expect(middle - boxes[index - 1].middle).toBeGreaterThanOrEqual(720 * 0.7);
+  }
+  const gaps = await page.locator("#projects:visible ul[aria-labelledby]").evaluateAll((lists) =>
+    lists.map((list) => {
+      const cards = [...list.querySelectorAll("article[data-slug]")].map((card) => card.getBoundingClientRect());
+      const title = list.previousElementSibling!.getBoundingClientRect();
+      return { first: cards[0].top - title.bottom, last: list.getBoundingClientRect().bottom - cards.at(-1)!.bottom };
+    }),
+  );
+  for (const { first, last } of gaps) {
+    expect(first).toBeLessThanOrEqual(40);
+    expect(last).toBeLessThanOrEqual(8);
   }
 });
 
