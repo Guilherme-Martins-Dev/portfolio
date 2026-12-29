@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
+import { buttonRects, PROJECT_TEXT_WIDTH, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { ScreenText } from "./screen-content";
 
 /**
@@ -35,7 +35,7 @@ function frame(aspect: number) {
   return { element, context };
 }
 
-function toTexture(element: HTMLCanvasElement) {
+export function toTexture(element: HTMLCanvasElement) {
   const texture = new THREE.CanvasTexture(element);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -114,8 +114,11 @@ function clampLines(context: CanvasRenderingContext2D, text: string, width: numb
 }
 
 /** No mergulho a tela ocupa quase metade da janela: textura maior e nenhuma letra abaixo de 44 px. */
-const PROJECT_WIDTH = 1536;
+export const PROJECT_WIDTH = 1536;
 const SMALL = 44;
+const TITLE = 76;
+const BODY_STEP = 56;
+const DETAIL_STEP = 54;
 
 export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, aspect: number, fontFamily: string) {
   const element = document.createElement("canvas");
@@ -134,69 +137,31 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   context.fillStyle = "rgba(127,141,179,0.35)";
   context.fillRect(left, 116, right - left, 3);
 
-  // Texto: à esquerda do fluxo; sem fluxo, na largura toda e com o nome maior.
-  const hasFlow = screen.flow.length > 0;
-  const textWidth = (hasFlow ? width * 0.62 : right) - left;
-  const bottom = buttons.length > 0 ? height * 0.78 : height - 30;
-  let y = hasFlow ? 190 : 205;
-  const write = (lines: string[], font: string, color: string, step: number) => {
+  // Texto: sempre à esquerda da coluna do motivo, no mesmo lugar em todos os projetos.
+  const textWidth = width * PROJECT_TEXT_WIDTH;
+  const bottom = buttons.length > 0 ? height * 0.81 : height - 30;
+  const write = (lines: string[], font: string, color: string, y: number, step: number) => {
     context.font = font;
     context.fillStyle = color;
-    for (const line of lines) {
-      if (y + step / 2 > bottom) return;
-      context.fillText(line, left, y, textWidth);
-      y += step;
-    }
+    lines.forEach((line, index) => context.fillText(line, left, y + index * step, textWidth));
+    return y + lines.length * step;
   };
-  const titleSize = hasFlow ? 84 : 96;
-  const titleFont = `700 ${titleSize}px ${fontFamily}`;
-  context.font = titleFont;
-  write(clampLines(context, screen.title, textWidth, 2), titleFont, INK, titleSize * 1.12);
-  y += 6;
-  const bodyFont = `400 48px ${fontFamily}`;
-  context.font = bodyFont;
-  write(clampLines(context, screen.summary, textWidth, 4), bodyFont, "#c3cdea", 62);
-  y += 18;
-  const detailFont = `500 ${SMALL}px ${fontFamily}`;
-  write([`● ${screen.status}`], detailFont, CYAN, 60);
-  for (const detail of screen.details) {
-    context.font = detailFont;
-    write(clampLines(context, detail, textWidth, 2), detailFont, MUTED, 56);
-  }
 
-  // Fluxo: caixas ligadas por setas, de cima para baixo.
-  if (hasFlow) {
-    const x = width * 0.68;
-    const boxWidth = right - x;
-    const top = 160;
-    const gap = 64;
-    const boxHeight = Math.min(130, (height - top - 40 - gap * (screen.flow.length - 1)) / screen.flow.length);
-    context.textAlign = "center";
-    context.lineWidth = 3;
-    screen.flow.forEach((step, index) => {
-      const boxTop = top + index * (boxHeight + gap);
-      const center = x + boxWidth / 2;
-      if (index > 0) {
-        context.strokeStyle = CYAN;
-        context.beginPath();
-        context.moveTo(center, boxTop - gap + 10);
-        context.lineTo(center, boxTop - 12);
-        context.moveTo(center - 12, boxTop - 26);
-        context.lineTo(center, boxTop - 12);
-        context.lineTo(center + 12, boxTop - 26);
-        context.stroke();
-      }
-      context.fillStyle = "rgba(79,227,245,0.08)";
-      context.strokeStyle = "rgba(79,227,245,0.55)";
-      context.beginPath();
-      context.roundRect(x, boxTop, boxWidth, boxHeight, 18);
-      context.fill();
-      context.stroke();
-      context.font = `600 ${SMALL}px ${fontFamily}`;
-      context.fillStyle = INK;
-      context.fillText(step, center, boxTop + boxHeight / 2 + 2, boxWidth - 32);
-    });
-  }
+  const titleFont = `700 ${TITLE}px ${fontFamily}`;
+  context.font = titleFont;
+  let y = write(clampLines(context, screen.title, textWidth, 2), titleFont, INK, 186, TITLE * 1.1) + 6;
+
+  // Situação e detalhes têm o lugar reservado; o resumo fica com o que sobra.
+  const detailFont = `500 ${SMALL}px ${fontFamily}`;
+  context.font = detailFont;
+  const details = screen.details.flatMap((detail) => clampLines(context, detail, textWidth, 2));
+  const reserved = 12 + DETAIL_STEP * (1 + details.length);
+  const bodyFont = `400 ${SMALL}px ${fontFamily}`;
+  context.font = bodyFont;
+  const room = Math.max(1, Math.floor((bottom - reserved - y + BODY_STEP / 2) / BODY_STEP));
+  y = write(clampLines(context, screen.summary, textWidth, room), bodyFont, "#c3cdea", y, BODY_STEP) + 12;
+  y = write([`● ${screen.status}`], detailFont, CYAN, y, DETAIL_STEP);
+  write(details, detailFont, MUTED, y, DETAIL_STEP);
 
   // Botões: um por link do card.
   context.textAlign = "center";

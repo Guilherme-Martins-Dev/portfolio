@@ -71,44 +71,56 @@ export function diveLerpWorld(a: SceneChapter, b: SceneChapter, t: number): Worl
 /** Quanto do notebook ainda aparece: some enquanto a tampa fecha, antes de virar uma placa atrás do card. */
 export const notebookPresence = (focus: number) => 1 - clamp01((focus - 0.25) / 0.25);
 
-/** Troca de projeto na tela: o atual some em 90 ms e uma linha revela o novo em 210 ms. */
-const SWAP_SECONDS = 0.3;
-const SWAP_CUT = 0.3;
+/** Motivo de carregamento, na primeira visita ao projeto; revisita só esmaece a coluna. */
+export const MOTIF_MS = 700;
+export const REVISIT_MS = 180;
+/** Trocas mais próximas que isto são rajada: a tela fica no último projeto completo. */
+export const BURST_MS = 200;
+/** Parada este tempo no mesmo card, a rajada acabou e ele entra. */
+export const SETTLE_MS = 150;
 
-export type ScreenSwap = {
-  /** O que a tela deve mostrar e o que ela mostra agora. */
+/**
+ * Troca de projeto na tela. O texto do projeto entra completo no quadro da troca; só a coluna da direita
+ * (motivo, fluxo) se anima. Os tempos vêm do relógio, não da soma dos quadros: com a cena sob demanda,
+ * o intervalo depois de uma pausa não conta como `dt`.
+ */
+export type ScreenLoad = {
+  /** O projeto do card em foco e o que está desenhado na tela. */
   wanted: string;
   shown: string;
-  clock: number;
+  changedAt: number;
+  start: number;
+  kind: "motif" | "fade" | "still";
 };
 
-export const createSwap = (): ScreenSwap => ({ wanted: "", shown: "", clock: 1 });
+export const createLoad = (): ScreenLoad => ({ wanted: "", shown: "", changedAt: -Infinity, start: 0, kind: "still" });
 
-/** Avança a troca. Devolve `true` quando é hora de desenhar `wanted`. Troca rápida: vale só o último. */
-export function stepSwap(swap: ScreenSwap, wanted: string, dt: number): boolean {
-  if (wanted !== swap.wanted) {
-    swap.wanted = wanted;
-    if (swap.shown === "") {
-      // Primeiro projeto: a câmera ainda está chegando, não há o que trocar.
-      swap.shown = wanted;
-      swap.clock = 1;
-      return true;
-    }
-    if (swap.clock >= 1) swap.clock = 0;
-    else if (swap.clock >= SWAP_CUT) {
-      swap.shown = wanted;
-      swap.clock = SWAP_CUT;
-      return true;
-    }
-  }
-  if (swap.clock >= 1) return false;
-  const before = swap.clock;
-  swap.clock = Math.min(1, before + dt / SWAP_SECONDS);
-  if (before >= SWAP_CUT || swap.clock < SWAP_CUT) return false;
-  swap.shown = swap.wanted;
+const duration = ({ kind }: ScreenLoad) => (kind === "motif" ? MOTIF_MS : kind === "fade" ? REVISIT_MS : 0);
+
+/** Andamento da coluna, de 0 a 1. */
+export const loadProgress = (load: ScreenLoad, now: number) =>
+  load.kind === "still" ? 1 : clamp01((now - load.start) / duration(load));
+
+/**
+ * Avança a troca e devolve `true` quando é hora de desenhar `wanted` (que passa a ser `shown`). `seen`
+ * guarda os projetos cujo motivo terminou; interrompido no meio, ele toca de novo na próxima visita.
+ */
+export function stepLoad(load: ScreenLoad, wanted: string, now: number, seen: Set<string>): boolean {
+  if (load.kind === "motif" && loadProgress(load, now) >= 1) seen.add(load.shown);
+  let commit = false;
+  if (wanted !== load.wanted) {
+    commit = load.shown === "" || now - load.changedAt >= BURST_MS;
+    load.wanted = wanted;
+    load.changedAt = now;
+    // Rajada: o motivo que estava tocando para no desenho final.
+    if (!commit) load.kind = "still";
+  } else commit = wanted !== load.shown && now - load.changedAt >= SETTLE_MS;
+  if (!commit || wanted === load.shown) return false;
+  load.shown = wanted;
+  load.start = now;
+  load.kind = seen.has(wanted) ? "fade" : "motif";
   return true;
 }
 
-/** Opacidade do conteúdo e fração já revelada, de cima para baixo. */
-export const swapLook = ({ clock }: ScreenSwap) =>
-  clock < SWAP_CUT ? { opacity: 1 - clock / SWAP_CUT, reveal: 1 } : { opacity: 1, reveal: (clock - SWAP_CUT) / (1 - SWAP_CUT) };
+/** Há o que animar ou esperar: a cena precisa de mais um quadro. */
+export const loadPending = (load: ScreenLoad, now: number) => load.wanted !== load.shown || loadProgress(load, now) < 1;

@@ -16,6 +16,8 @@ export type ProjectScreen = {
   status: string;
   details: string[];
   flow: string[];
+  /** Escolhe o desenho de carregamento. */
+  slug: string;
   /** Tecnologias cujas placas pousam na mesa ao lado do monitor. */
   techIds: string[];
 };
@@ -33,6 +35,7 @@ export function projectScreen(source: ContentSource, slug: string, locale: Scree
   const m = messages[locale];
   const used = technologyNames(projectTechIds(project), source.technologies);
   return {
+    slug: project.slug,
     path: `${m.Sections.projects.toLowerCase()} / ${project.slug}`,
     title: project.title,
     summary: project.summary[locale],
@@ -55,6 +58,11 @@ export const projectScreenFor = (slug: string, locale: ScreenLocale) => projectS
 /** Retângulo em frações da tela, com a origem no canto superior esquerdo. */
 export type UvRect = { x: number; y: number; w: number; h: number };
 
+/** Coluna da direita da tela (frações), do motivo de carregamento e do fluxo. O texto nunca entra nela. */
+export const PROJECT_COLUMN: UvRect = { x: 0.71, y: 0.16, w: 0.265, h: 0.81 };
+/** Largura do texto, com o mesmo início da margem esquerda dos botões. */
+export const PROJECT_TEXT_WIDTH = 0.645;
+
 /** O primeiro botão abre a ficha e tem o rótulo mais longo. */
 const BUTTON_WIDTHS = [0.28, 0.17, 0.17];
 const BUTTON_GAP = 0.02;
@@ -62,7 +70,7 @@ const BUTTON_GAP = 0.02;
 export const buttonRects = (count: number): UvRect[] =>
   BUTTON_WIDTHS.slice(0, count).map((w, index) => {
     const before = BUTTON_WIDTHS.slice(0, index).reduce((sum, width) => sum + width + BUTTON_GAP, 0);
-    return { x: 0.05 + before, y: 0.8, w, h: 0.11 };
+    return { x: 0.05 + before, y: 0.83, w, h: 0.11 };
   });
 
 export function hitButton(rects: readonly UvRect[], u: number, v: number): number | null {

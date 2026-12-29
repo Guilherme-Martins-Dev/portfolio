@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { chapters, type Vec3 } from "./chapters/chapters";
-import { createSwap, diveActive, diveLerpWorld, divePose, nearestIndex, readingLine, stepSwap, swapLook } from "./dive";
+import { createLoad, diveActive, diveLerpWorld, divePose, nearestIndex, readingLine, stepLoad, loadProgress, loadPending, MOTIF_MS, REVISIT_MS, SETTLE_MS, type ScreenLoad } from "./dive";
 import { projectFocus } from "./project-focus";
 import { projectPoint } from "./projection";
 import { MONITOR, ROOT_TILT } from "./workspace-layout";
@@ -71,27 +71,70 @@ describe("tampa do notebook no mergulho", () => {
 });
 
 describe("troca de projeto na tela", () => {
-  it("o primeiro aparece direto; o seguinte apaga o atual e depois se revela", () => {
-    const swap = createSwap();
-    expect(stepSwap(swap, "a", 0.016)).toBe(true);
-    expect(swapLook(swap)).toEqual({ opacity: 1, reveal: 1 });
+  /** Roda quadros de `from` a `to` ms com o mesmo card em foco e devolve os instantes em que desenhou. */
+  const run = (load: ScreenLoad, seen: Set<string>, wanted: string, from: number, to: number, step = 16) => {
+    const drawn: number[] = [];
+    for (let now = from; now <= to; now += step) if (stepLoad(load, wanted, now, seen)) drawn.push(now);
+    return drawn;
+  };
+  const start = () => ({ load: createLoad(), seen: new Set<string>() });
 
-    expect(stepSwap(swap, "b", 0.045)).toBe(false);
-    expect(swap.shown).toBe("a");
-    expect(swapLook(swap).opacity).toBeCloseTo(0.5);
-    expect(stepSwap(swap, "b", 0.06)).toBe(true);
-    expect(swap.shown).toBe("b");
-    expect(swapLook(swap).reveal).toBeLessThan(0.1);
-    expect(stepSwap(swap, "b", 0.3)).toBe(false);
-    expect(swapLook(swap).reveal).toBe(1);
+  it("o primeiro, na chegada da câmera, entra no mesmo quadro e toca o motivo", () => {
+    const { load, seen } = start();
+    expect(stepLoad(load, "a", 1000, seen)).toBe(true);
+    expect(load).toMatchObject({ shown: "a", kind: "motif" });
+    expect(loadProgress(load, 1000)).toBe(0);
+    expect(loadProgress(load, 1000 + MOTIF_MS)).toBe(1);
   });
 
-  it("em troca rápida só o último projeto é desenhado", () => {
-    const swap = createSwap();
-    stepSwap(swap, "a", 0.016);
-    const drawn = ["b", "c", "d", "d", "d", "d", "d", "d"].filter((wanted) => stepSwap(swap, wanted, 0.025));
-    expect(drawn).toEqual(["d"]);
-    expect(swap.shown).toBe("d");
+  it("troca isolada entra no mesmo quadro, mesmo depois de 10 s parada", () => {
+    const { load, seen } = start();
+    run(load, seen, "a", 0, 800);
+    expect(stepLoad(load, "b", 10_800, seen)).toBe(true);
+    expect(load).toMatchObject({ shown: "b", kind: "motif" });
+  });
+
+  it("em rajada a tela fica no último completo e só o projeto em que parou é desenhado", () => {
+    const { load, seen } = start();
+    run(load, seen, "a", 0, 800);
+    expect(stepLoad(load, "b", 1000, seen)).toBe(true);
+    // O motivo de "b" para no desenho final assim que a rajada começa.
+    expect(stepLoad(load, "c", 1060, seen)).toBe(false);
+    expect(loadProgress(load, 1060)).toBe(1);
+    expect(stepLoad(load, "d", 1120, seen)).toBe(false);
+    expect(load.shown).toBe("b");
+    const drawn = run(load, seen, "e", 1180, 2400);
+    expect(drawn).toHaveLength(1);
+    expect(drawn[0] - 1180).toBeLessThanOrEqual(250);
+    expect(drawn[0] - 1180).toBeGreaterThanOrEqual(SETTLE_MS);
+    expect(load).toMatchObject({ shown: "e", kind: "motif" });
+    expect([...seen]).toEqual(["a", "e"]);
+  });
+
+  it("cards a cada 400 ms são trocas isoladas", () => {
+    const { load, seen } = start();
+    const drawn = ["a", "b", "c", "d"].map((slug, index) => stepLoad(load, slug, index * 400, seen));
+    expect(drawn).toEqual([true, true, true, true]);
+  });
+
+  it("revisita só esmaece; motivo interrompido não conta como visto", () => {
+    const { load, seen } = start();
+    run(load, seen, "a", 0, 800);
+    run(load, seen, "b", 1000, 1300);
+    expect(stepLoad(load, "a", 1320, seen)).toBe(true);
+    expect(load.kind).toBe("fade");
+    expect(loadProgress(load, 1320 + REVISIT_MS)).toBe(1);
+    expect(stepLoad(load, "b", 2000, seen)).toBe(true);
+    expect(load.kind).toBe("motif");
+  });
+
+  it("voltar ao projeto da tela no meio da rajada não desenha de novo", () => {
+    const { load, seen } = start();
+    run(load, seen, "a", 0, 800);
+    stepLoad(load, "b", 900, seen);
+    stepLoad(load, "c", 960, seen);
+    expect(run(load, seen, "b", 1020, 1600)).toEqual([]);
+    expect(loadPending(load, 1600)).toBe(false);
   });
 });
 

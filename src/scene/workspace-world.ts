@@ -6,10 +6,11 @@ import { createMonitor } from "./monitor";
 import { createNotebook, roundedSlab } from "./notebook";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
 import { notebookPresence } from "./dive";
-import { lerp, lerpVec3 } from "./progress";
+import { damp, lerp, lerpVec3 } from "./progress";
 import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { Screens } from "./screen-content";
-import { editorTexture, panelTexture, projectTexture } from "./screen-texture";
+import { columnSize, drawColumn, type ColumnScene } from "./project-loaders";
+import { editorTexture, panelTexture, PROJECT_WIDTH, projectTexture, toTexture } from "./screen-texture";
 import { createCastShadow, createShadows } from "./shadow";
 import { createStudio } from "./studio";
 import { labelTexture, logoTexture } from "./textures";
@@ -36,8 +37,8 @@ export type Palette = {
 export type FrameInput = WorldState & {
   /** Fases da entrada ao montar: tampa, luzes e placas. */
   intro: IntroState;
-  /** Conteúdo do monitor durante a troca de projeto; fora dela, `{ opacity: 1, reveal: 1 }`. */
-  monitorLook: { opacity: number; reveal: number };
+  /** Segundos desde o quadro anterior: as placas do projeto entram e saem com ele. */
+  dt: number;
   /** Cursor normalizado, -1 a 1 (já suavizado). */
   pointerX: number;
   pointerY: number;
@@ -60,8 +61,15 @@ type Slot = {
   face: THREE.MeshBasicMaterial;
   /** Tecnologia do projeto em foco: continua visível no mergulho. */
   highlighted: boolean;
+  /** 0 a 1: quanto a placa já entrou ao lado do monitor. */
+  lit: number;
+  seatX: number;
 };
 
+/** Tempos das placas do projeto ao lado do monitor, em segundos. */
+const TILE_IN = 0.22;
+const TILE_OUT = 0.16;
+const CACHE_SIZE = 4;
 const MONITOR_ASPECT = (MONITOR.width - 0.12) / (MONITOR.height - 0.12);
 
 export type WorkspaceWorld = ReturnType<typeof createWorkspaceWorld>;
@@ -130,7 +138,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     group.add(faceMesh);
 
     root.add(group);
-    return { panel, group, body, outline, face, highlighted: false };
+    return { panel, group, body, outline, face, highlighted: false, lit: 0, seatX: DOCK.x };
   });
 
   // --- Digital Workspace: mesa, notebook, monitor e sombras ---
@@ -154,8 +162,11 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   const reflect = () => {
     if (stage && palette) stage.environmentIntensity = palette.dark ? 0.8 : 1;
   };
+  const cache = new Map<string, THREE.CanvasTexture>();
+  const cached = (map: THREE.Texture | null) => [...cache.values()].some((texture) => texture === map);
+  let column: { context: CanvasRenderingContext2D; texture: THREE.CanvasTexture; size: { w: number; h: number } } | null = null;
   const swapMap = (material: THREE.MeshBasicMaterial, texture: THREE.Texture) => {
-    material.map?.dispose();
+    if (!cached(material.map)) material.map?.dispose();
     material.map = texture;
     material.visible = true;
     material.needsUpdate = true;
@@ -190,13 +201,60 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       if (disposed) return;
       swapMap(notebook.screen, editorTexture(code, (NOTEBOOK.width - 0.26) / (NOTEBOOK.height - 0.26)));
       swapMap(monitor.screen, panelTexture(panel, MONITOR_ASPECT, fontFamily));
+      monitor.column.visible = false;
     },
 
-    /** Mergulho: o projeto em foco no monitor, com um botão por link do card. */
-    showProject(project: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, fontFamily: string) {
+    /**
+     * Mergulho: o projeto em foco no monitor, com um botão por link do card. As últimas telas ficam em
+     * cache (projeto, idioma, botão aceso e links), para ir e voltar não desenhar nem subir textura.
+     */
+    showProject(key: string, project: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, fontFamily: string) {
       if (disposed) return;
-      swapMap(monitor.screen, projectTexture(project, buttons, hovered, MONITOR_ASPECT, fontFamily));
+      const texture = cache.get(key) ?? projectTexture(project, buttons, hovered, MONITOR_ASPECT, fontFamily);
+      cache.delete(key);
+      cache.set(key, texture);
+      if (monitor.screen.map !== texture) {
+        if (!cached(monitor.screen.map)) monitor.screen.map?.dispose();
+        monitor.screen.map = texture;
+        monitor.screen.visible = true;
+        monitor.screen.needsUpdate = true;
+      }
+      for (const [old, stale] of cache) {
+        if (cache.size <= CACHE_SIZE) break;
+        cache.delete(old);
+        stale.dispose();
+      }
       for (const slot of slots) slot.highlighted = project.techIds.includes(slot.panel.techId);
+    },
+
+    /** Coluna da direita no instante `t` do carregamento; o canvas nasce no primeiro mergulho. */
+    showColumn(scene: ColumnScene, t: number) {
+      if (disposed) return;
+      if (!column) {
+        const element = document.createElement("canvas");
+        const size = columnSize(PROJECT_WIDTH, MONITOR_ASPECT);
+        element.width = size.w;
+        element.height = size.h;
+        const context = element.getContext("2d");
+        if (!context) return;
+        const texture = keep(toTexture(element));
+        texture.generateMipmaps = false;
+        texture.minFilter = THREE.LinearFilter;
+        column = { context, texture, size };
+      }
+      drawColumn(column.context, column.size, scene, t);
+      column.texture.needsUpdate = true;
+      if (monitor.column.map !== column.texture) {
+        monitor.column.map = column.texture;
+        monitor.column.needsUpdate = true;
+      }
+      monitor.column.visible = true;
+    },
+
+    /** Telas em cache deixam de valer (a fonte do site chegou). */
+    forgetProjects() {
+      for (const texture of cache.values()) texture.dispose();
+      cache.clear();
     },
 
     /** Ponto do monitor atingido pelo raio, em frações da tela (origem no alto, à esquerda). */
@@ -285,21 +343,35 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       for (const { face } of slots) face.color.copy(next.ink);
     },
 
+    /** Aplica o estado do quadro. Devolve `true` enquanto uma placa ainda entra, sai ou troca de lugar. */
     update(input: FrameInput) {
-      const { intro } = input;
+      const { intro, dt } = input;
       const aside = 1 - input.focus;
-      let docked = 0;
-      slots.forEach(({ panel, group, body, outline, highlighted }, index) => {
+      let seats = 0;
+      let moving = false;
+      slots.forEach((slot, index) => {
+        const { panel, group, body, outline, highlighted } = slot;
+        const seatX = highlighted ? DOCK.x - DOCK.gap * seats++ : slot.seatX;
+        // Fora do mergulho não há troca a animar: a placa já nasce no lugar.
+        const settle = input.focus === 0;
+        slot.seatX = settle || slot.lit === 0 ? seatX : damp(slot.seatX, seatX, 14, dt);
+        if (Math.abs(slot.seatX - seatX) < 0.002) slot.seatX = seatX;
+        const goal = highlighted ? 1 : 0;
+        const step = dt / (highlighted ? TILE_IN : TILE_OUT);
+        slot.lit = settle ? goal : goal > slot.lit ? Math.min(1, slot.lit + step) : Math.max(0, slot.lit - step);
+        if (slot.lit !== goal || slot.seatX !== seatX) moving = true;
+
+        const kept = slot.lit > 0;
         const out = intro.tile(index, slots.length);
         // Antes de sair, a placa não existe: a pilha apareceria atrás da tampa ainda fechada.
-        group.visible = out > 0 && (highlighted || aside > 0);
-        body.material = highlighted ? block : blockAside;
-        outline.material = highlighted ? edge : edgeAside;
+        group.visible = out > 0 && (kept || aside > 0);
+        body.material = kept ? block : blockAside;
+        outline.material = kept ? edge : edgeAside;
         const place = lerpVec3(panel.stack, panel.home, input.spread * out);
-        const dock = highlighted ? input.focus : 0;
-        const seat: Vec3 = [DOCK.x - DOCK.gap * (highlighted ? docked++ : 0), DESK.y + (panel.size[1] * DOCK.scale) / 2, DOCK.z];
+        const dock = kept ? input.focus : 0;
+        const seat: Vec3 = [slot.seatX, DESK.y + (panel.size[1] * DOCK.scale) / 2, DOCK.z];
         group.position.set(...lerpVec3(place, seat, dock));
-        group.scale.setScalar(lerp(1, DOCK.scale, dock));
+        group.scale.setScalar(lerp(1, DOCK.scale * slot.lit, dock));
       });
       lamp.intensity = lampPower * intro.power;
       screens.intensity = screensPower * intro.power;
@@ -316,8 +388,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       edgeAside.opacity = edge.opacity * aside;
       const laptop = notebookPresence(input.focus);
       notebook.setLook(input.glow, intro.power, laptop);
-      monitor.setLook(input.glow, intro.power, input.monitorLook.opacity);
-      monitor.setReveal(input.monitorLook.reveal);
+      monitor.setLook(input.glow, intro.power);
       // Com a sombra real, as manchas são só o contato com a mesa.
       const shade = (palette.dark ? 0.6 : 0.42) * (cast.active() ? 0.5 : 1);
       shadows.setOpacity((index) => (index === 0 ? shade * laptop : shade));
@@ -325,16 +396,14 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       notebook.setCastShadow(laptop > 0.5);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3);
       blockAside.opacity = block.opacity * aside;
-      // A placa do projeto some e volta junto com a tela, na troca de projeto.
-      const shown = input.monitorLook.opacity * input.monitorLook.reveal;
-      block.opacity *= shown;
-      edge.opacity *= shown;
-      for (const { face, highlighted } of slots) face.opacity = (0.7 + 0.25 * input.glow) * (highlighted ? shown : aside);
+      for (const { face, lit } of slots) face.opacity = (0.7 + 0.25 * input.glow) * (lit > 0 ? 1 : aside);
+      return moving;
     },
 
     dispose() {
       disposed = true;
-      for (const screen of [notebook.screen, monitor.screen]) screen.map?.dispose();
+      for (const screen of [notebook.screen, monitor.screen]) if (!cached(screen.map)) screen.map?.dispose();
+      this.forgetProjects();
       for (const item of disposables) item.dispose();
       disposables.length = 0;
     },
