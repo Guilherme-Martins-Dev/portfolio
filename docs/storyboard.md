@@ -1,6 +1,6 @@
 # Storyboard do scroll da Home
 
-> Detalha os 7 capítulos sugeridos em [04-3d-e-scroll §4.8](pesquisa/04-3d-e-scroll.md#48-storyboard-sugerido-navegação-híbrida) como cenas com **entrada, permanência e saída**. É só especificação: o código vem nas issues #19 (Lenis + GSAP), #20 (cena 3D), #21 (coreografia) e #22 (grafo de competências).
+> Detalha os 7 capítulos sugeridos em [04-3d-e-scroll §4.8](pesquisa/04-3d-e-scroll.md#48-storyboard-sugerido-navegação-híbrida) como cenas com **entrada, permanência e saída**. É só especificação: o código vem nas issues #19 (GSAP), #20 (cena 3D), #21 (coreografia) e #22 (grafo de competências).
 >
 > **A cena 3D mudou (P06 revisada, #60).** Onde este documento fala em núcleo digital, rede de nós ou imagem estática da rede, vale a seção [Cena 3D atual](#cena-3d-atual). Textos, gatilhos e orçamento das partes sem 3D continuam como especificação.
 
@@ -11,18 +11,22 @@ Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (
 | Seção | Câmera | Notebook | Monitor | Presença |
 |---|---|---|---|---|
 | `#hero` | mesa inteira, à direita do texto | nome e tecnologias | indicadores | 100% |
-| `#about` | aproxima do notebook pela esquerda | áreas de foco | indicadores | 45% |
-| `#experience` | vai ao monitor | nome e tecnologias | itens de experiência | 65% |
-| `#projects` | recua | nome e tecnologias | um projeto por vez | 30% |
-| `#events` | vista do lado da planta | nome e tecnologias | eventos | 55% |
-| `#contact` | fecha no notebook; tampa e placas se recolhem | nome e tecnologias | chamada de contato | 80% |
+| `#about` | aproxima do notebook pela esquerda | áreas de foco | indicadores | 100% |
+| `#experience` | vai ao monitor | nome e tecnologias | itens de experiência | 100% |
+| `#projects` | entra no monitor (mergulho) | fechado | o projeto em foco | 100% |
+| `#events` | vista do lado da planta | nome e tecnologias | eventos | 100% |
+| `#contact` | recua para a mesa; as placas se recolhem um pouco | nome e tecnologias | chamada de contato | 100% |
 
-- Seção sem dados repete as telas do Hero. As telas seguem o idioma da página e tudo o que mostram está no HTML.
+- **Mergulho em Projetos** (a partir de 1024 px, com movimento permitido e WebGL): os cards ficam numa coluna, espaçados para um projeto por vez ficar em foco, com o primeiro logo abaixo do título. O card mais perto do meio da janela fica em foco e o monitor mostra o mesmo projeto: caminho, posição, nome, resumo, status, tecnologias, equipe e o fluxo (campo `flow`), só o que estiver cadastrado. Na troca, o conteúdo some em 90 ms e uma linha ciano revela o novo em 210 ms. Cada link do card vira um botão clicável na tela; sem link, sem botão. Fora do mergulho, a câmera recua e a cena fica a 30%.
+- **Pendências do mergulho:** `TODO(guilherme)`: links de repositório e demo, estudos de caso, conferir os passos de cada `flow` e a situação do NeuroSim 3D.
+- **Entrada** (1,4 s, depois dos modelos ou de 1,2 s de espera): a mesa emerge, a câmera se aproxima, a tampa abre, as telas e a luminária acendem e as placas saem. Quem chega fora do Hero vê só o esmaecer.
+- Seção sem conteúdo não existe na página, e a cena pula o capítulo dela. As telas seguem o idioma da página e tudo o que mostram está no HTML.
 - A cena só desenha quando algo muda (`frameloop="demand"`): scroll, entrada, cursor, tema, idioma ou chegada de um modelo.
 - A partir de 1280 px há um indicador lateral com um link por seção.
-- **Movimento reduzido:** sem entrada animada nem parallax; a câmera salta de capítulo em capítulo.
-- **Celular (< 768 px):** só o notebook e o tampo em código, com as placas; nenhum modelo é baixado.
-- **Sem WebGL:** grade 2D das tecnologias.
+- Fora da Home a cena some e para de desenhar; quem começa por outra página só baixa o 3D ao entrar na Home.
+- **Movimento reduzido:** sem entrada animada, mergulho nem parallax; a câmera salta de capítulo em capítulo.
+- **Celular (< 768 px):** sem 3D. Uma imagem da mesa, com o conteúdo das telas em cada idioma, aparece no Hero, abaixo dos botões, e rola com a página.
+- **Sem WebGL, ou WebGL sem placa de vídeo:** imagem estática da mesa (`public/scene/`, gerada por `scripts/render-poster.mjs`).
 - **Orçamento:** modelos somam no máximo 1,5 MB (hoje 544 KB) e chegam depois da cena básica.
 
 ## 0. Regras que valem para todas as cenas
@@ -35,11 +39,10 @@ A rede de nós do Hero é o fio condutor ([01-referencias](pesquisa/01-referenci
 
 | Camada | Ferramenta | Onde aparece |
 |---|---|---|
-| Cena 3D | R3F 9 + Drei (`three`) | Capítulos 1, 2, 5 e 7 |
+| Cena 3D | R3F 9 (`three`) | Capítulos 1, 2, 5 e 7 |
 | Coreografia (pin, scrub, timelines) | GSAP 3 + ScrollTrigger, via `useGSAP` | Todos os capítulos |
 | Revelação de texto | GSAP SplitText | Capítulos 1 e 2 |
-| Smooth scroll | Lenis, ligado ao ticker do GSAP ([§4.5](pesquisa/04-3d-e-scroll.md#45-lenis--scrolltrigger-padrão-de-integração)) | Global |
-| Microinterações (hover, foco, layout) | Motion (`motion/react`) | Capítulos 4 e 7 |
+| Microinterações (hover, foco, layout) | CSS e GSAP (o scroll é o nativo, D19) | Capítulos 4 e 7 |
 | Profundidade sem WebGL | CSS 3D (`perspective`, `transform`) | Capítulo 4 |
 
 ### 0.3 Um canvas só, com "modos"
@@ -61,11 +64,11 @@ A rede de nós do Hero é o fio condutor ([01-referencias](pesquisa/01-referenci
 
 | Situação | Detecção | Comportamento global |
 |---|---|---|
-| `prefers-reduced-motion: reduce` | `gsap.matchMedia()` ([§4.6](pesquisa/04-3d-e-scroll.md#46-acessibilidade-do-movimento)) + `useReducedMotion` do Motion | Lenis desligado; sem pin e sem scrub; todos os elementos já no estado final; canvas trocado por **imagem estática** (render da cena); hovers só com mudança de cor/borda, sem deslocamento |
+| `prefers-reduced-motion: reduce` | `gsap.matchMedia()` ([§4.6](pesquisa/04-3d-e-scroll.md#46-acessibilidade-do-movimento)) | Sem pin e sem scrub; todos os elementos já no estado final; canvas trocado por **imagem estática** (render da cena); hovers só com mudança de cor/borda, sem deslocamento |
 | Botão "reduzir efeitos" no cabeçalho | Preferência salva (classe no `<html>`) | Mesmo efeito do `reduce`, escolhido pelo visitante |
 | Sem WebGL | Teste de contexto antes de montar o canvas | Mesma imagem estática do `reduce` (fallback 2D), com as animações GSAP mantidas |
-| Celular (`max-width: 767px`) | `gsap.matchMedia()` | Lenis sem suavizar o toque (o scroll nativo continua); pins trocados por revelações simples; canvas com metade dos nós e DPR menor (ver orçamento) |
-| Abaixo do limite de FPS | `PerformanceMonitor` do Drei | Primeiro reduz o DPR; se continuar ruim, cai para a imagem estática |
+| Celular (`max-width: 767px`) | `gsap.matchMedia()` | Scroll nativo; pins trocados por revelações simples; canvas com metade dos nós e DPR menor (ver orçamento) |
+| Abaixo do limite de FPS | Medição de FPS na própria cena | Primeiro reduz o DPR; se continuar ruim, cai para a imagem estática |
 
 ### 0.6 Orçamento global (metas a medir na #25)
 
@@ -76,7 +79,7 @@ A rede de nós do Hero é o fio condutor ([01-referencias](pesquisa/01-referenci
 | DPR (`dpr` do Canvas, ajustado pelo `PerformanceMonitor`) | `[1, 2]` | `[1, 1.5]` |
 | Modelos 3D (glTF) | Nenhum: geometria procedural | Nenhum |
 | Texturas | ≤ 1 sprite de brilho, ≤ 32 KB | Igual |
-| Chunk JS do 3D (three + R3F + Drei), gzip | ≤ 250 KB, carregado depois do primeiro paint | Igual |
+| Chunk JS do 3D (three + R3F), gzip | ≤ 250 KB, carregado depois do primeiro paint | Igual |
 | Imagem estática de fallback (AVIF/WebP) | ≤ 80 KB | ≤ 40 KB (versão menor via `srcset`) |
 | Pós-processamento (bloom etc.) | Opcional, 1 passe no máximo | Nenhum |
 | Raycasting (hover nos nós) | ≤ 30 vezes/s | Desligado (não há hover) |
@@ -156,7 +159,7 @@ Mesmo com um canvas só, cada capítulo tem o seu teto. A linha "Orçamento" de 
 | Fase | O que acontece | Ferramenta | Gatilho |
 |---|---|---|---|
 | Entrada | Os cards sobem em camadas, com `translateZ` diferente por coluna, e se acomodam | ScrollTrigger + CSS 3D (`perspective` no contêiner) | `start: "top 75%"`, `toggleActions: "play none none reverse"` |
-| Permanência | Parallax leve: cada coluna rola a uma velocidade um pouco diferente. No hover/foco, o card inclina até ~6° seguindo o ponteiro e mostra a stack e os links | ScrollTrigger com scrub (parallax); Motion (`whileHover`, `whileFocus`, layout da stack) | Parallax: `start: "top bottom"`, `end: "bottom top"`, `scrub: true`. Hover/foco: evento |
+| Permanência | Parallax leve: cada coluna rola a uma velocidade um pouco diferente. No hover/foco, o card inclina até ~6° seguindo o ponteiro e mostra a stack e os links | ScrollTrigger com scrub (parallax); CSS (`:hover`, `:focus-visible`, layout da stack) | Parallax: `start: "top bottom"`, `end: "bottom top"`, `scrub: true`. Hover/foco: evento |
 | Saída | Os cards seguem o scroll normal | — | — |
 
 - **"Em desenvolvimento" (D06):** subseção separada dentro do capítulo, depois dos concluídos, com selo de status. Mesmo tratamento visual, sem parallax próprio.
@@ -171,7 +174,7 @@ Mesmo com um canvas só, cada capítulo tem o seu teto. A linha "Orçamento" de 
 
 | Fase | O que acontece | Ferramenta | Gatilho |
 |---|---|---|---|
-| Entrada | O canvas volta a renderizar; os nós entram dispersos e se reagrupam em clusters por área (por exemplo, front-end, back-end, IA, hardware), cada um com um rótulo HTML | R3F (modo `skills`) com progresso do ScrollTrigger; rótulos com `Html` do Drei ou HTML sobreposto | `start: "top 70%"`, `end: "top 20%"`, `scrub: true` |
+| Entrada | O canvas volta a renderizar; os nós entram dispersos e se reagrupam em clusters por área (por exemplo, front-end, back-end, IA, hardware), cada um com um rótulo HTML | R3F (modo `skills`) com progresso do ScrollTrigger; rótulos em HTML sobreposto | `start: "top 70%"`, `end: "top 20%"`, `scrub: true` |
 | Permanência | Hover/foco num nó destaca as arestas até os projetos que usam aquela tecnologia | R3F (raycasting ≤ 30/s) | Ponteiro; foco via lista HTML equivalente |
 | Saída | Os clusters perdem opacidade e o canvas para de renderizar antes da Trajetória | ScrollTrigger + R3F | `start: "bottom 60%"`, `end: "bottom top"`, `scrub: true` |
 
@@ -179,7 +182,7 @@ Mesmo com um canvas só, cada capítulo tem o seu teto. A linha "Orçamento" de 
 - **Acessibilidade:** o grafo é decorativo; a mesma informação existe como **lista HTML agrupada por área**, navegável por teclado. O destaque por foco usa essa lista.
 - **Movimento reduzido / sem WebGL:** só a lista agrupada (com o visual de "chips"), sem canvas.
 - **Celular:** lista agrupada em vez do grafo (o grafo com rótulos não cabe numa tela estreita sem perder a legibilidade).
-- **Orçamento:** reaproveita o `instancedMesh` e o `lineSegments` do Hero (≤ 3 draw calls, ≤ 400 nós, DPR `[1, 2]`) + rótulos em HTML (não contam como draw call); nenhum asset novo; no celular, 0 draw calls (só a lista). Se os rótulos forem `Html` do Drei, no máximo ~20 ao mesmo tempo.
+- **Orçamento:** reaproveita o `instancedMesh` e o `lineSegments` do Hero (≤ 3 draw calls, ≤ 400 nós, DPR `[1, 2]`) + rótulos em HTML (não contam como draw call); nenhum asset novo; no celular, 0 draw calls (só a lista).
 
 ## 6. Trajetória / Eventos (`#trajetoria`), linha do tempo horizontal
 
@@ -188,7 +191,7 @@ Mesmo com um canvas só, cada capítulo tem o seu teto. A linha "Orçamento" de 
 | Fase | O que acontece | Ferramenta | Gatilho |
 |---|---|---|---|
 | Entrada | O título fixa e a trilha da linha do tempo aparece com o traço sendo desenhado (`scaleX` de 0 a 1) | Timeline GSAP | `start: "top 60%"`, `once: true` |
-| Permanência | A seção pina e a trilha se desloca em `x` pela largura excedente (`-(scrollWidth - innerWidth)`); cada marco acende quando passa pelo centro. Filtros "Participação / Organização" (D03) mudam os marcos com animação de layout | ScrollTrigger (`pin: true`, `scrub: 1`, `containerAnimation` para os marcos); Motion (`layout`) nos filtros | `start: "top top"`, `end: () => "+=" + larguraExcedente`, `invalidateOnRefresh: true` |
+| Permanência | A seção pina e a trilha se desloca em `x` pela largura excedente (`-(scrollWidth - innerWidth)`); cada marco acende quando passa pelo centro. Filtros "Participação / Organização" (D03) mudam os marcos com animação de layout | ScrollTrigger (`pin: true`, `scrub: 1`, `containerAnimation` para os marcos); transição CSS nos filtros | `start: "top top"`, `end: () => "+=" + larguraExcedente`, `invalidateOnRefresh: true` |
 | Saída | O pin solta no último marco; a trilha some com o scroll normal | — | Fim do pin |
 
 - **Dados:** marcos vêm de experiência, estudos e eventos (#10). Evento sem data não entra na linha do tempo.
@@ -203,8 +206,8 @@ Mesmo com um canvas só, cada capítulo tem o seu teto. A linha "Orçamento" de 
 
 | Fase | O que acontece | Ferramenta | Gatilho |
 |---|---|---|---|
-| Entrada | O canvas volta a renderizar com poucos nós vindos das bordas; título e links do contato entram com fade/subida | R3F (modo `contact`) + Motion para os links | `start: "top 80%"` para o texto (`once: true`); `start: "top bottom"`, `end: "center center"`, `scrub: true` para a convergência |
-| Permanência | Os nós chegam a um ponto atrás do CTA principal e ficam pulsando devagar; o hover nos links tem microinteração | R3F; Motion (`whileHover`, `whileFocus`) | — |
+| Entrada | O canvas volta a renderizar com poucos nós vindos das bordas; título e links do contato entram com fade/subida | R3F (modo `contact`) + CSS para os links | `start: "top 80%"` para o texto (`once: true`); `start: "top bottom"`, `end: "center center"`, `scrub: true` para a convergência |
+| Permanência | Os nós chegam a um ponto atrás do CTA principal e ficam pulsando devagar; o hover nos links tem microinteração | R3F; CSS (`:hover`, `:focus-visible`) | — |
 | Saída | Fim da página; o rodapé entra com o scroll normal e o canvas para de renderizar | R3F | Rodapé visível |
 
 - **Conteúdo:** só links reais (e-mail, LinkedIn, GitHub). O formulário depende da P03 e da #26; enquanto não existir, o capítulo tem só links. Link sem valor cadastrado não aparece.
@@ -226,7 +229,7 @@ Mesmo com um canvas só, cada capítulo tem o seu teto. A linha "Orçamento" de 
 | 6. Trajetória/Eventos | #16 | #21 | — |
 | 7. Contato | #16 | #21 | #20 (modo `contact`) |
 
-A infraestrutura comum (Lenis, registro dos plugins do GSAP, `matchMedia`, botão "reduzir efeitos") fica na #19.
+A infraestrutura comum (registro dos plugins do GSAP, `matchMedia`, botão "reduzir efeitos") fica na #19.
 
 ## Pontos em aberto
 

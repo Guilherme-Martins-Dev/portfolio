@@ -70,6 +70,8 @@ export const projectSchema = z
     confidential: z.boolean().default(false),
     technologies: z.array(slug).default([]),
     teamSize: z.number().int().positive().optional(),
+    /** O caminho da informação no projeto, em 2 a 4 passos curtos ("QR Code → diagnóstico de IA → telão"). */
+    flow: z.array(localizedText).min(2).max(4).optional(),
     start: isoDate.optional(),
     end: isoDate.optional(),
     links: links.default({}),
@@ -133,6 +135,8 @@ export const profileSchema = z
     name: z.string().trim().min(1),
     headline: localizedText.optional(),
     bio: localizedText.optional(),
+    /** Áreas do planejamento que nenhuma tecnologia cadastrada cobre ainda; somam-se às calculadas. */
+    areas: z.array(z.enum(technologyAreas)).default([]),
     location: z.string().trim().min(1).optional(),
     email: z.email().optional(),
     links: z

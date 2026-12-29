@@ -44,6 +44,11 @@ export type ContactValues = Record<ContactField, string>;
 
 export type ContactStatus = "idle" | "success" | "invalid" | "captcha" | "rateLimited" | "error" | "unavailable";
 
+/** Resposta do servidor que ainda vale: nenhuma enquanto um envio novo corre ou foi barrado no cliente. */
+export function visibleServerStatus(status: ContactStatus, superseded: boolean) {
+  return superseded || status === "idle" || status === "invalid" ? null : status;
+}
+
 export type ContactState = {
   status: ContactStatus;
   fieldErrors?: ContactFieldErrors;

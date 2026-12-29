@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 import { technologies } from "@/content/technologies";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
-import { chapters, MOBILE_BREAKPOINT, type CameraPose } from "./chapters/chapters";
-import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from "./chapters/chapters";
+import { createSwap, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, stepSwap, swapLook } from "./dive";
+import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introState } from "./intro";
+import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
+import { projectFocus } from "./project-focus";
+import { buttonRects, hitButton, projectScreenFor } from "./project-screen";
 import { createQualityGovernor } from "./quality";
-import { projectCount, projectIndexAt, screenFor } from "./screen-content";
+import { screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
 import { usePausa } from "./usePausa";
+import { useScreenPointer } from "./useScreenPointer";
 import { useScrollProgress } from "./useScrollProgress";
 import { buildWorkspace } from "./workspace-layout";
 import { createWorkspaceWorld, type Palette } from "./workspace-world";
@@ -22,6 +27,16 @@ declare global {
     __sceneFrames?: number;
     /** DPR atual escolhido pelo governador de qualidade. */
     __sceneDpr?: number;
+    /** Capítulo em que a câmera está agora (índice fracionário entre as seções visíveis). */
+    __sceneChapter?: number;
+    /** Posição Z da câmera; os testes conferem que a entrada só se aproxima. */
+    __sceneCameraZ?: number;
+    /** Projeto desenhado no monitor; `undefined` fora do mergulho. */
+    __sceneProject?: string;
+    /** Centro de cada botão da tela, em px da janela, com a cena parada. */
+    __sceneButtons?: { x: number; y: number }[];
+    /** Só nos testes: monta a cena mesmo sem placa de vídeo e não desiste dela. */
+    __forceScene?: boolean;
   }
 }
 
@@ -41,7 +56,15 @@ function readPalette(): Palette {
   };
 }
 
-const PROJECTS_CHAPTER = chapters.findIndex((chapter) => chapter.id === "projects");
+/** Capítulos das seções presentes na página; fora da Home, a pose do Hero. */
+const activeChapters = (ids: readonly string[]): readonly SceneChapter[] =>
+  ids.length > 0 ? chapters.filter((chapter) => ids.includes(chapter.id)) : [chapters[0]];
+
+/** Até esta distância de Projetos (em capítulos) os botões da tela respondem ao mouse. */
+const POINTER_RANGE = 0.15;
+
+/** Tempo para a cena aparecer ou sumir ao entrar e sair da Home. */
+const FADE_SECONDS = 0.4;
 
 // Mutações de objetos Three.js vindos de hooks ficam em funções fora do componente.
 /** A cena inteira esmaece no CSS: mais barato que mexer na opacidade de cada material. */
@@ -49,10 +72,10 @@ function setPresence(canvas: HTMLCanvasElement, presence: number) {
   canvas.style.opacity = presence.toFixed(3);
 }
 
-function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number) {
+function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number, dolly: number) {
   const [px, py, pz] = lerpVec3(from.position, to.position, t);
   const [tx, ty, tz] = lerpVec3(from.target, to.target, t);
-  camera.position.set(px, py, pz);
+  camera.position.set(px, py, pz + dolly);
   camera.fov = lerp(from.fov, to.fov, t);
   camera.updateProjectionMatrix();
   camera.lookAt(tx, ty, tz);
@@ -67,7 +90,11 @@ function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: Came
 export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: string }) {
   const { camera, gl, scene, invalidate, size, viewport, setDpr } = useThree();
   const smooth = useRef(sceneScroll.get());
-  const intro = useRef(0);
+  /** Entrada: espera os modelos (`waiting`), depois corre o relógio inteiro (`full`) ou só o esmaecer (`fade`). */
+  const intro = useRef<{ mode: "waiting" | "full" | "fade"; clock: number }>({ mode: "waiting", clock: 0 });
+  const modelsReady = useRef(false);
+  /** Presença da cena na página: 1 na Home, 0 fora dela (no celular, só no Hero). */
+  const fade = useRef(0);
   // O quadro anterior assentou: o próximo vem depois de uma pausa.
   const idle = useRef(false);
   const pointer = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
@@ -84,7 +111,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(() => () => world.dispose(), [world]);
   useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
   useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
-  // Telas: redesenhadas só quando muda o capítulo, o projeto em foco ou o idioma.
+  // Telas: redesenhadas só quando muda o capítulo ou o idioma.
   const locale = route === "/en" || route.startsWith("/en/") ? "en" : "pt";
   const shown = useRef("");
   useEffect(() => {
@@ -97,7 +124,19 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(() => invalidate(), [locale, invalidate]);
   // Modelos 3D: só fora do celular, depois da cena básica.
   const desktop = size.width >= MOBILE_BREAKPOINT;
-  useEffect(() => world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate), [world, desktop, invalidate]);
+  useEffect(() => {
+    // A entrada só começa com a mesa pronta; modelo lento ou perdido não a segura além do teto.
+    const begin = () => {
+      modelsReady.current = true;
+      invalidate();
+    };
+    const timer = window.setTimeout(begin, INTRO_MAX_WAIT_MS);
+    const cancel = world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate, begin);
+    return () => {
+      window.clearTimeout(timer);
+      cancel();
+    };
+  }, [world, desktop, invalidate]);
   useEffect(() => {
     world.setCompact(!desktop);
     invalidate();
@@ -115,6 +154,31 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     return () => observer.disconnect();
   }, [world, invalidate]);
 
+  // Mergulho em Projetos: o monitor mostra o projeto em foco e responde ao mouse.
+  const dive = diveActive(size.width, reducedMotion);
+  const swap = useRef(createSwap());
+  const drawnProject = useRef("");
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const buttonAt = useCallback(
+    (clientX: number, clientY: number) => {
+      const links = projectFocus.get()?.links ?? [];
+      const index = sceneScroll.chapters().indexOf(DIVE_CHAPTER);
+      if (links.length === 0 || !sceneScroll.visible() || Math.abs(smooth.current - index) > POINTER_RANGE) return null;
+      raycaster.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2), camera);
+      const point = world.screenUv(raycaster);
+      return point && hitButton(buttonRects(links.length), point.u, point.v);
+    },
+    [camera, raycaster, world],
+  );
+  const hovered = useScreenPointer({ buttonAt, active: dive, paused, invalidate });
+  useEffect(
+    () =>
+      projectFocus.subscribe(() => {
+        if (!paused.current && sceneScroll.visible()) invalidate();
+      }),
+    [invalidate, paused],
+  );
+
   // Parallax leve do cursor, só com mouse e sem movimento reduzido.
   useEffect(() => {
     const target = pointer.current;
@@ -124,7 +188,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       return;
     }
     const move = (event: PointerEvent) => {
-      if (paused.current) return;
+      if (paused.current || !sceneScroll.visible()) return;
       target.tx = (event.clientX / window.innerWidth) * 2 - 1;
       target.ty = (event.clientY / window.innerHeight) * 2 - 1;
       invalidate();
@@ -137,7 +201,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(
     () =>
       sceneScroll.subscribe(() => {
-        if (!paused.current) invalidate();
+        // Escondida, a cena não acompanha a rolagem; o último pedido é o que a apaga.
+        if (!paused.current && (sceneScroll.visible() || fade.current > 0)) invalidate();
       }),
     [invalidate, paused],
   );
@@ -159,48 +224,95 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     const dt = frameDt(delta, idle.current);
 
     // O intervalo desde a parada não é custo de quadro.
-    const nextDpr = idle.current ? null : governor.observe(delta * 1000);
-    if (nextDpr !== null) {
+    const nextDpr = governor.observe(delta * 1000, idle.current);
+    if (nextDpr === "give-up") {
+      if (!window.__forceScene) onLost();
+    } else if (nextDpr !== null) {
       setDpr(nextDpr);
       window.__sceneDpr = nextDpr;
     }
 
-    // Scroll suavizado (ou direto, com movimento reduzido).
+    // Fora da Home a cena se apaga e para de desenhar; na volta, já aparece na pose certa.
     const target = sceneScroll.get();
+    const visible = sceneScroll.visible();
+    if (fade.current === 0) smooth.current = target;
+    const step = reducedMotion ? 1 : dt / FADE_SECONDS;
+    fade.current = visible ? Math.min(1, fade.current + step) : Math.max(0, fade.current - step);
+    if (fade.current === 0 && !visible) {
+      setPresence(gl.domElement, 0);
+      idle.current = true;
+      return;
+    }
+
+    // Scroll suavizado (ou direto, com movimento reduzido).
     smooth.current = reducedMotion ? target : damp(smooth.current, target, 5.2, dt);
     let settled = Math.abs(target - smooth.current) < 0.0005;
     if (settled) smooth.current = target;
+    if (fade.current !== (visible ? 1 : 0)) settled = false;
 
-    // Entrada: ~1,3 s até assentar; depois, sem scroll nem cursor, a cena para de desenhar.
-    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, dt);
-    if (1 - intro.current < 0.005) intro.current = 1;
-    else settled = false;
+    // Entrada: enquanto espera, a cena é preparada invisível e não pede quadros.
+    const entry = intro.current;
+    if (entry.mode === "waiting") {
+      smooth.current = target;
+      if (modelsReady.current) entry.mode = target > 0 || !visible ? "fade" : "full";
+      else settled = true;
+    } else if (entry.clock < 1) {
+      entry.clock = Math.min(1, entry.clock + dt / (entry.mode === "full" ? INTRO_SECONDS : INTRO_FADE_SECONDS));
+    }
+    if (reducedMotion && entry.mode !== "waiting") entry.clock = 1;
+    if (entry.mode !== "waiting" && entry.clock < 1) settled = false;
+    const enter = entry.mode === "fade" ? fadeState(entry.clock) : introState(entry.clock);
 
     const p = pointer.current;
     p.x = damp(p.x, p.tx, 4, dt);
     p.y = damp(p.y, p.ty, 4, dt);
     if (Math.abs(p.x - p.tx) + Math.abs(p.y - p.ty) > 0.001) settled = false;
 
-    const { a, b, t } = segmentState(smooth.current, chapters.length);
-    applyCamera(camera as THREE.PerspectiveCamera, poseFor(chapters[a], size.width, size.height), poseFor(chapters[b], size.width, size.height), t);
-    const chapter = Math.min(chapters.length - 1, Math.max(0, Math.round(smooth.current)));
-    const project = projectIndexAt(smooth.current, PROJECTS_CHAPTER, projectCount);
-    const { id } = chapters[chapter];
-    const key = `${locale}:${id}:${id === "projects" ? project : 0}`;
+    window.__sceneChapter = smooth.current;
+    const active = activeChapters(sceneScroll.chapters());
+    const { a, b, t } = segmentState(smooth.current, active.length);
+    const pose = (chapter: SceneChapter) =>
+      dive && chapter.id === DIVE_CHAPTER ? divePose(size.width, size.height) : poseFor(chapter, size.width, size.height);
+    applyCamera(camera as THREE.PerspectiveCamera, pose(active[a]), pose(active[b]), t, enter.dolly);
+    window.__sceneCameraZ = camera.position.z;
+    const { id } = active[t < 0.5 ? a : b];
+    const focus = dive && id === DIVE_CHAPTER ? projectFocus.get() : null;
+    const font = () => getComputedStyle(document.body).fontFamily || "sans-serif";
+    const key = `${locale}:${id}:${focus ? "mergulho" : ""}`;
     if (key !== shown.current) {
       shown.current = key;
-      world.showScreens(screenFor(id, locale, project), getComputedStyle(document.body).fontFamily || "sans-serif");
+      world.showScreens(screenFor(id, locale), font());
+      swap.current = createSwap();
+      drawnProject.current = "";
     }
-    const state = lerpWorld(chapters[a].world, chapters[b].world, t);
-    setPresence(gl.domElement, state.presence);
+    if (focus) {
+      const due = stepSwap(swap.current, focus.slug, dt);
+      // Botão aceso ou link novo redesenham o mesmo projeto na hora, sem transição.
+      const look = `${focus.slug}:${hovered.current}:${JSON.stringify(focus.links)}`;
+      if (due || (swap.current.shown === focus.slug && look !== drawnProject.current)) {
+        drawnProject.current = look;
+        const project = projectScreenFor(focus.slug, locale);
+        if (project) world.showProject(project, focus.links, hovered.current, font());
+      }
+      if (swap.current.clock < 1) settled = false;
+    }
+    window.__sceneProject = focus ? swap.current.shown : undefined;
+    const state = dive ? diveLerpWorld(active[a], active[b], t) : lerpWorld(active[a].world, active[b].world, t);
+    setPresence(gl.domElement, state.presence * fade.current * enter.opacity);
     world.update({
       ...state,
-      enter: smootherstep(intro.current),
+      intro: enter,
+      monitorLook: focus ? swapLook(swap.current) : { opacity: 1, reveal: 1 },
       pointerX: p.x,
       pointerY: p.y,
     });
 
-    idle.current = settled;
+    window.__sceneButtons =
+      settled && focus
+        ? world.buttonPoints(focus.links.length, camera).map(({ x, y }) => ({ x: x * size.width, y: y * size.height }))
+        : undefined;
+
+    idle.current = settled || paused.current;
     if (!settled && !paused.current) invalidate();
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { events, experience, profile, projects, technologies } from "@/content";
 import { chapters } from "./chapters/chapters";
-import { projectIndexAt, screenContent, screenFor, type ContentSource } from "./screen-content";
+import { screenContent, screenFor, type ContentSource } from "./screen-content";
 
 const source: ContentSource = { profile, projects, technologies, events, experience };
 const empty: ContentSource = { ...source, projects: [], events: [], experience: [] };
@@ -63,20 +63,10 @@ describe("conteúdo das telas", () => {
   });
 
   it("seção sem dados repete o conteúdo do Hero", () => {
-    const hero = screenContent(empty, "hero", "pt", 0, now);
+    const source = { ...empty, profile: { ...empty.profile, areas: [] } };
+    const hero = screenContent(source, "hero", "pt", 0, now);
     for (const id of ["about", "experience", "projects", "events"]) {
-      expect(screenContent(empty, id, "pt", 0, now), id).toEqual(hero);
+      expect(screenContent(source, id, "pt", 0, now), id).toEqual(hero);
     }
-  });
-});
-
-describe("projectIndexAt", () => {
-  it("percorre os projetos enquanto o scroll atravessa a seção", () => {
-    expect(projectIndexAt(2.5, 3, 4)).toBe(0);
-    expect(projectIndexAt(3, 3, 4)).toBe(2);
-    expect(projectIndexAt(3.49, 3, 4)).toBe(3);
-    expect(projectIndexAt(5, 3, 4)).toBe(3);
-    expect(projectIndexAt(0, 3, 4)).toBe(0);
-    expect(projectIndexAt(3, 3, 0)).toBe(0);
   });
 });

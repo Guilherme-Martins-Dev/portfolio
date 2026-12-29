@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { ScreenText } from "./screen-content";
 
 /**
@@ -102,5 +103,120 @@ export function panelTexture({ title, lines }: ScreenText, aspect: number, fontF
     }
     y += 6;
   });
+  return toTexture(element);
+}
+
+/** Até `max` linhas; o que sobra vira reticências. */
+function clampLines(context: CanvasRenderingContext2D, text: string, width: number, max: number) {
+  const lines = wrap(context, text, width);
+  if (lines.length <= max) return lines;
+  return [...lines.slice(0, max - 1), `${lines[max - 1]}…`];
+}
+
+/** No mergulho a tela ocupa quase metade da janela: textura maior e nenhuma letra abaixo de 44 px. */
+const PROJECT_WIDTH = 1536;
+const SMALL = 44;
+
+export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, aspect: number, fontFamily: string) {
+  const element = document.createElement("canvas");
+  const width = (element.width = PROJECT_WIDTH);
+  const height = (element.height = Math.round(PROJECT_WIDTH / aspect));
+  const context = element.getContext("2d");
+  if (!context) throw new Error("canvas 2D indisponível");
+  context.textBaseline = "middle";
+  const left = width * 0.05;
+  const right = width * 0.96;
+
+  // Caminho e posição.
+  context.font = `${SMALL}px ${MONO}`;
+  context.fillStyle = MUTED;
+  context.fillText(screen.path, left, 66, width * 0.75);
+  context.textAlign = "right";
+  context.fillStyle = CYAN;
+  context.fillText(screen.position, right, 66);
+  context.textAlign = "left";
+  context.fillStyle = "rgba(127,141,179,0.35)";
+  context.fillRect(left, 116, right - left, 3);
+
+  // Texto: à esquerda do fluxo; sem fluxo, na largura toda e com o nome maior.
+  const hasFlow = screen.flow.length > 0;
+  const textWidth = (hasFlow ? width * 0.62 : right) - left;
+  const bottom = buttons.length > 0 ? height * 0.78 : height - 30;
+  let y = hasFlow ? 190 : 220;
+  const write = (lines: string[], font: string, color: string, step: number) => {
+    context.font = font;
+    context.fillStyle = color;
+    for (const line of lines) {
+      if (y + step / 2 > bottom) return;
+      context.fillText(line, left, y, textWidth);
+      y += step;
+    }
+  };
+  const titleSize = hasFlow ? 84 : 128;
+  const titleFont = `700 ${titleSize}px ${fontFamily}`;
+  context.font = titleFont;
+  write(clampLines(context, screen.title, textWidth, 2), titleFont, INK, titleSize * 1.12);
+  y += 6;
+  const bodyFont = `400 48px ${fontFamily}`;
+  context.font = bodyFont;
+  write(clampLines(context, screen.summary, textWidth, 4), bodyFont, "#c3cdea", 62);
+  y += 18;
+  const detailFont = `500 ${SMALL}px ${fontFamily}`;
+  write([`● ${screen.status}`], detailFont, CYAN, 60);
+  for (const detail of screen.details) {
+    context.font = detailFont;
+    write(clampLines(context, detail, textWidth, 2), detailFont, MUTED, 56);
+  }
+
+  // Fluxo: caixas ligadas por setas, de cima para baixo.
+  if (hasFlow) {
+    const x = width * 0.68;
+    const boxWidth = right - x;
+    const top = 160;
+    const gap = 64;
+    const boxHeight = Math.min(130, (height - top - 40 - gap * (screen.flow.length - 1)) / screen.flow.length);
+    context.textAlign = "center";
+    context.lineWidth = 3;
+    screen.flow.forEach((step, index) => {
+      const boxTop = top + index * (boxHeight + gap);
+      const center = x + boxWidth / 2;
+      if (index > 0) {
+        context.strokeStyle = CYAN;
+        context.beginPath();
+        context.moveTo(center, boxTop - gap + 10);
+        context.lineTo(center, boxTop - 12);
+        context.moveTo(center - 12, boxTop - 26);
+        context.lineTo(center, boxTop - 12);
+        context.lineTo(center + 12, boxTop - 26);
+        context.stroke();
+      }
+      context.fillStyle = "rgba(79,227,245,0.08)";
+      context.strokeStyle = "rgba(79,227,245,0.55)";
+      context.beginPath();
+      context.roundRect(x, boxTop, boxWidth, boxHeight, 18);
+      context.fill();
+      context.stroke();
+      context.font = `600 ${SMALL}px ${fontFamily}`;
+      context.fillStyle = INK;
+      context.fillText(step, center, boxTop + boxHeight / 2 + 2, boxWidth - 32);
+    });
+  }
+
+  // Botões: um por link do card.
+  context.textAlign = "center";
+  context.lineWidth = 3;
+  buttonRects(buttons.length).forEach((rect, index) => {
+    const active = index === hovered;
+    context.beginPath();
+    context.roundRect(rect.x * width, rect.y * height, rect.w * width, rect.h * height, 16);
+    context.fillStyle = active ? CYAN : "rgba(79,227,245,0.12)";
+    context.fill();
+    context.strokeStyle = CYAN;
+    context.stroke();
+    context.font = `600 ${SMALL}px ${fontFamily}`;
+    context.fillStyle = active ? "#070d1f" : CYAN;
+    context.fillText(buttons[index].label, (rect.x + rect.w / 2) * width, (rect.y + rect.h / 2) * height + 2, rect.w * width - 24);
+  });
+
   return toTexture(element);
 }

@@ -22,7 +22,8 @@ function currentSectionId(): string | undefined {
   for (const { id } of HOME_SECTIONS) {
     // O Next mantém a página anterior escondida no DOM, com os mesmos ids: só vale a visível.
     const el = [...document.querySelectorAll<HTMLElement>(`section#${id}`)].find((node) => node.getClientRects().length > 0);
-    if (!el) return current;
+    // Seção sem conteúdo não existe na página.
+    if (!el) continue;
     if (el.getBoundingClientRect().top <= SECTION_OFFSET) current = id;
   }
   return current;

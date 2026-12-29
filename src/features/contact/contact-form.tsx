@@ -16,6 +16,7 @@ import {
   initialContactState,
   parseContact,
   readContactValues,
+  visibleServerStatus,
   TURNSTILE_FIELD,
   type ContactField,
   type ContactFieldErrors,
@@ -61,7 +62,7 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
   }
 
   // Prioridade: o que acabou de acontecer no clique > resposta do servidor > aviso de widget que não carregou.
-  const serverStatus = state.status === "idle" || state.status === "invalid" ? null : state.status;
+  const serverStatus = visibleServerStatus(state.status, clientErrors !== null || pending);
   const statusMessage = captchaMissing
     ? t("status.captchaMissing")
     : serverStatus

@@ -21,9 +21,12 @@ function radialTexture() {
 /** Sombra de contato: textura sob cada objeto, sem cálculo de sombra em tempo real. */
 export function createShadows(keep: Keep, spots: readonly { x: number; y: number; z: number; width: number; depth: number }[]) {
   const group = new THREE.Group();
-  const material = keep(new THREE.MeshBasicMaterial({ map: keep(radialTexture()), transparent: true, depthWrite: false, toneMapped: false }));
+  const map = keep(radialTexture());
+  const materials: THREE.MeshBasicMaterial[] = [];
   const plane = keep(new THREE.PlaneGeometry(1, 1));
   for (const spot of spots) {
+    const material = keep(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+    materials.push(material);
     const mesh = new THREE.Mesh(plane, material);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(spot.x, spot.y + 0.006, spot.z);
@@ -33,8 +36,9 @@ export function createShadows(keep: Keep, spots: readonly { x: number; y: number
   }
   return {
     group,
-    setOpacity(opacity: number) {
-      material.opacity = opacity;
+    /** Na ordem de `spots`. */
+    setOpacity(opacity: (index: number) => number) {
+      materials.forEach((material, index) => (material.opacity = opacity(index)));
     },
   };
 }

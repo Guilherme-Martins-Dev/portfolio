@@ -10,7 +10,8 @@ const COUNT_SECONDS = 1.2;
  * Indicador numérico (storyboard §3). O valor real está no HTML do servidor, em `sr-only`, e é o
  * único que o leitor de tela lê. O número visível é uma cópia `aria-hidden`: já nasce no valor final
  * (estado de repouso: sem JS ou com movimento reduzido nada muda) e, quando a animação é permitida,
- * embaralha os dígitos por ~0,3 s e conta de 0 até o valor em ~1,2 s ao entrar na tela, uma vez.
+ * embaralha os dígitos por ~0,3 s e conta até o valor em ~1,2 s ao entrar na tela, uma vez. Antes
+ * disso mostra o valor real.
  */
 export function CountUp({ value, index = 0, className }: { value: number; index?: number; className?: string }) {
   const visible = useRef<HTMLSpanElement>(null);
@@ -37,8 +38,7 @@ export function CountUp({ value, index = 0, className }: { value: number; index?
           el.textContent = String(value);
         },
       });
-      el.textContent = "0";
-      const trigger = ScrollTrigger.create({ trigger: el, start: "top 80%", once: true, onEnter: () => tween.play() });
+      const trigger = ScrollTrigger.create({ trigger: el, start: "top bottom", once: true, onEnter: () => tween.play() });
 
       return () => {
         trigger.kill();

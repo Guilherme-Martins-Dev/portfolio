@@ -10,7 +10,7 @@ export type Locale = (typeof routing.locales)[number];
 /** Rotas públicas indexáveis (chaves de `routing.pathnames`). A /design fica de fora (noindex). */
 export type PublicHref = Exclude<keyof typeof routing.pathnames, "/design">;
 
-/** Páginas estáticas que entram no sitemap, na ordem da navegação. */
+/** Páginas estáticas que podem entrar no sitemap, na ordem da navegação; as sem conteúdo saem em `buildSitemap`. */
 export const SITEMAP_PAGES = [
   "/",
   "/sobre",
@@ -27,11 +27,16 @@ export const ogLocale = { pt: "pt_BR", en: "en_US" } as const satisfies Record<L
 const FALLBACK_SITE_URL = "http://localhost:3000";
 
 /**
- * URL base absoluta do site, sem barra no fim. Vem de NEXT_PUBLIC_SITE_URL (definida na Vercel
- * na #28); sem ela, cai em localhost para o build e os testes não quebrarem.
+ * URL base absoluta do site, sem barra no fim. Ordem: NEXT_PUBLIC_SITE_URL; senão o domínio de
+ * produção que a própria Vercel informa; senão localhost, para o build e os testes não quebrarem.
+ * O aviso de reserva no log do build sai do next.config.ts.
  */
-export function siteUrl(env: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
-  const value = env?.trim();
+export function siteUrl(
+  env: string | undefined = process.env.NEXT_PUBLIC_SITE_URL,
+  vercelHost: string | undefined = process.env.VERCEL_PROJECT_PRODUCTION_URL,
+): string {
+  const host = vercelHost?.trim();
+  const value = env?.trim() || (host && `https://${host}`);
   if (!value) return FALLBACK_SITE_URL;
   const url = new URL(value);
   return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
@@ -146,11 +151,13 @@ export type SitemapEntry = {
 /**
  * Entradas do sitemap: cada página estática e cada estudo de caso publicado, uma vez por idioma,
  * cada uma com os alternates de todos os idiomas (e o x-default). `lastModified` só aparece quando
- * existe uma data real (o `updatedAt` do MDX); as páginas estáticas ficam sem data.
+ * existe uma data real (o `updatedAt` do MDX); as páginas estáticas ficam sem data. `staticPages`:
+ * só as que têm conteúdo (D26).
  */
 export function buildSitemap(
   caseStudies: readonly { slug: string; updatedAt?: string }[],
   base: string = siteUrl(),
+  staticPages: readonly PublicHref[] = SITEMAP_PAGES,
 ): SitemapEntry[] {
   const lastModifiedBySlug = new Map<string, string | undefined>();
   for (const study of caseStudies) {
@@ -160,7 +167,7 @@ export function buildSitemap(
   }
 
   const pages: { href: PublicHref; slug?: string; lastModified?: string }[] = [
-    ...SITEMAP_PAGES.map((href) => ({ href })),
+    ...staticPages.map((href) => ({ href })),
     ...[...lastModifiedBySlug].map(([slug, lastModified]) => ({ href: "/projetos/[slug]" as const, slug, lastModified })),
   ];
 

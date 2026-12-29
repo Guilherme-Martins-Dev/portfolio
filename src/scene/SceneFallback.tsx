@@ -1,30 +1,30 @@
-import { technologies } from "@/content/technologies";
+const themes = [
+  { theme: "claro", className: "dark:hidden" },
+  { theme: "escuro", className: "hidden dark:block" },
+];
 
 /**
- * Fallback 2D da cena (sem WebGL ou com o contexto perdido): as mesmas tecnologias da cena 3D
- * numa grade estática de placas, com o logo (máscara CSS na cor do texto) ou o nome. Decorativo
- * como o canvas: a lista acessível das tecnologias fica nas páginas, não aqui.
- * Só aparece em telas largas, onde há espaço ao lado do texto.
+ * Imagem estática da cena, para quem não tem WebGL com placa de vídeo ou perdeu o contexto. Gerada
+ * por `scripts/render-poster.mjs`, uma por idioma porque as telas têm texto. Decorativa como o canvas. Só em telas
+ * largas, onde há espaço ao lado do texto; a do tema escondido não é baixada.
  */
-export function SceneFallback() {
-  if (technologies.length === 0) return null;
-
+export function SceneFallback({ locale }: { locale: string }) {
   return (
-    <div data-scene-fallback className="absolute top-1/4 right-[6%] hidden grid-cols-3 gap-4 md:grid">
-      {technologies.map((tech) => (
-        <div
-          key={tech.id}
-          className="grid size-24 place-items-center rounded-xl border border-[color-mix(in_oklab,var(--link)_45%,transparent)] bg-[color-mix(in_oklab,var(--background)_55%,transparent)] text-foreground/80 backdrop-blur-sm"
-        >
-          {tech.logo ? (
-            <span
-              className="block size-10 bg-current"
-              style={{ mask: `url(${tech.logo}) center / contain no-repeat`, WebkitMask: `url(${tech.logo}) center / contain no-repeat` }}
-            />
-          ) : (
-            <span className="px-2 text-center text-xs font-semibold leading-tight">{tech.name}</span>
-          )}
-        </div>
+    <div
+      data-scene-fallback
+      className="absolute inset-0 hidden transition-opacity duration-[400ms] ease-out md:block starting:opacity-0"
+    >
+      {themes.map(({ theme, className }) => (
+        // eslint-disable-next-line @next/next/no-img-element -- já está no tamanho e no formato finais
+        <img
+          key={theme}
+          src={`/scene/mesa-desktop-${locale}-${theme}.webp`}
+          alt=""
+          width={1600}
+          height={900}
+          loading="lazy"
+          className={`size-full object-contain object-right ${className}`}
+        />
       ))}
     </div>
   );

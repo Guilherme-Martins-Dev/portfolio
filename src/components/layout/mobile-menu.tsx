@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 /**
  * Menu do celular (abaixo de `md`). O conteúdo (links) é renderizado no servidor e
  * passado como children; aqui fica só o estado de aberto/fechado.
- * Fecha ao escolher um link, com Esc (devolvendo o foco ao botão) e ao voltar para o desktop.
+ * Fecha ao escolher um link, com Esc (devolvendo o foco ao botão), quando o foco sai dele (Tab
+ * além do último item) e ao voltar para o desktop.
  */
 export function MobileMenu({ children }: { children: ReactNode }) {
   const t = useTranslations("Layout");
@@ -41,8 +42,13 @@ export function MobileMenu({ children }: { children: ReactNode }) {
     if ((event.target as HTMLElement).closest("a")) setOpen(false);
   }
 
+  function closeOnFocusOut(event: FocusEvent<HTMLDivElement>) {
+    // Sem `relatedTarget` o foco não foi para outro elemento (clique num ponto vazio, troca de janela).
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }
+
   return (
-    <div className="md:hidden">
+    <div className="md:hidden" onBlur={closeOnFocusOut}>
       <Button
         ref={buttonRef}
         variant="ghost"

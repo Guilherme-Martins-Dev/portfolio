@@ -29,11 +29,15 @@ export const DESK = { width: 7.4, depth: 3.5, y: -1.22, z: 0.7 } as const;
 export const NOTEBOOK = { x: -1.2, yaw: 0.12, width: 3.4, height: 2.15, depth: 2.2, thickness: 0.12, hingeY: -1.1 } as const;
 /** Segundo monitor, à direita; `position` é o centro da tela. */
 export const MONITOR = { width: 2.5, height: 1.5, position: [1.95, -0.02, -0.15] as Vec3, yaw: -0.24 } as const;
+/** No mergulho, a placa do projeto em foco pousa na mesa, à esquerda do pé do monitor, em miniatura. */
+export const DOCK = { x: 1.05, z: -0.3, gap: 0.4, scale: 0.42 } as const;
 /** Inclinação do conjunto para o observador, para o teclado e a mesa aparecerem. */
 export const ROOT_TILT = 0.06;
 
 const TILE = 0.62;
 const TILE_DESTAQUE = 0.78;
+/** Sem logo, o nome escrito precisa de placa maior para ser lido. */
+const TILE_LABEL = 0.78;
 
 /** Duas alturas alternadas, da esquerda para a direita, acima das telas. */
 const ARC: readonly (readonly [number, number])[] = Array.from({ length: 8 }, (_, index) => [
@@ -65,7 +69,7 @@ export function buildWorkspace(items: readonly Technology[]): WorkspacePanel[] {
     // Poucas placas ficam centradas no arco, sem pender para a esquerda.
     const free = Math.max(0, ARC.length - ordered.length);
     const home = slot(index + Math.floor(free / 2));
-    const side = tech.destaque ? TILE_DESTAQUE : TILE;
+    const side = tech.destaque ? TILE_DESTAQUE : tech.logo ? TILE : TILE_LABEL;
     return {
       id: `tech-${tech.id}`,
       size: [side, side],

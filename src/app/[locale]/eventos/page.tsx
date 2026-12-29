@@ -1,10 +1,12 @@
 import { useLocale, useTranslations } from "next-intl";
+import { notFound } from "next/navigation";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { DateRange } from "@/components/shared/date-range";
 import { events, projects } from "@/content";
 import { Link } from "@/i18n/navigation";
 import { getVisibleCaseStudies } from "@/lib/case-studies";
+import { isPageVisible } from "@/lib/home-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { splitEvents } from "@/lib/pages";
 import { resolveCaseStudy } from "@/lib/projects-catalog";
@@ -17,15 +19,17 @@ const linkClass =
 
 const linkKinds = ["devpost", "photos", "certificate", "repository", "demo"] as const;
 
-/** /eventos (/en/events): eventos em "Participação" e "Organização e colaboração" (D03). */
+/** /eventos (/en/events): eventos em "Participação" e "Organização e colaboração" (D03). Grupo vazio some; sem nenhum evento, 404. */
 export default function EventsPage() {
+  // TODO(guilherme): cadastrar os eventos em src/content/events.ts.
+  if (!isPageVisible("/eventos")) notFound();
   const t = useTranslations("EventsPage");
   const groups = splitEvents(events);
 
   const sections = [
-    { id: "participacao", title: t("participation"), items: groups.participation, empty: t("emptyParticipation") },
-    { id: "organizacao", title: t("organization"), items: groups.organization, empty: t("emptyOrganization") },
-  ];
+    { id: "participacao", title: t("participation"), items: groups.participation },
+    { id: "organizacao", title: t("organization"), items: groups.organization },
+  ].filter((section) => section.items.length > 0);
 
   return (
     <PageContainer>
@@ -35,16 +39,11 @@ export default function EventsPage() {
           <h2 id={`${section.id}-titulo`} className="font-display text-3xl sm:text-4xl">
             {section.title}
           </h2>
-          {section.items.length > 0 ? (
-            <ul className="grid gap-6 md:grid-cols-2">
-              {section.items.map((event) => (
-                <EventCard key={event.id} event={event} />
-              ))}
-            </ul>
-          ) : (
-            // TODO(guilherme): cadastrar os eventos em src/content/events.ts.
-            <p className="text-muted-foreground">{section.empty}</p>
-          )}
+          <ul className="grid gap-6 md:grid-cols-2">
+            {section.items.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </ul>
         </section>
       ))}
     </PageContainer>

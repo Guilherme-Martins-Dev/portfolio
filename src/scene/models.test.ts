@@ -28,14 +28,16 @@ describe("modelos CC0", () => {
 describe("loadModels", () => {
   it("no celular não pede nenhum arquivo", async () => {
     const load = vi.fn(async () => cube());
-    loadModels(390, vi.fn(), load);
+    const onSettled = vi.fn();
+    loadModels(390, vi.fn(), onSettled, load);
     await flush();
+    expect(onSettled).toHaveBeenCalledOnce();
     expect(load).not.toHaveBeenCalled();
   });
 
   it("no desktop entrega cada modelo na posição e na altura pedidas", async () => {
     const received = new Map<string, THREE.Object3D>();
-    loadModels(1280, (id, object) => received.set(id, object), async () => cube());
+    loadModels(1280, (id, object) => received.set(id, object), vi.fn(), async () => cube());
     await flush();
     expect([...received.keys()].sort()).toEqual(MODELS.map((model) => model.id).sort());
     for (const model of MODELS) {
@@ -45,14 +47,16 @@ describe("loadModels", () => {
     }
   });
 
-  it("a falha de um não derruba os outros", async () => {
+  it("a falha de um não derruba os outros, e o aviso final sai do mesmo jeito", async () => {
     const received: string[] = [];
-    loadModels(1280, (id) => received.push(id), async (url) => {
+    const onSettled = vi.fn();
+    loadModels(1280, (id) => received.push(id), onSettled, async (url) => {
       if (url.includes("desk")) throw new Error("404");
       return cube();
     });
     await flush();
     expect(received.sort()).toEqual(["lamp", "plant"]);
+    expect(onSettled).toHaveBeenCalledOnce();
   });
 
   it("cancelado, não entrega e libera o que chegar depois", async () => {
@@ -60,8 +64,10 @@ describe("loadModels", () => {
     const mesh = source.scene as THREE.Mesh;
     const disposed = vi.spyOn(mesh.geometry, "dispose");
     const onLoad = vi.fn();
-    loadModels(1280, onLoad, async () => source)();
+    const onSettled = vi.fn();
+    loadModels(1280, onLoad, onSettled, async () => source)();
     await flush();
+    expect(onSettled).not.toHaveBeenCalled();
     expect(onLoad).not.toHaveBeenCalled();
     expect(disposed).toHaveBeenCalled();
   });

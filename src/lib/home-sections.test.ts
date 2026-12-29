@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { buildTimeline, contactLinks, formatPartialDate, splitFeaturedProjects, technologyNames } from "./home-sections";
+import {
+  buildTimeline,
+  contactLinks,
+  formatPartialDate,
+  hasDirectContact,
+  heroContact,
+  splitFeaturedProjects,
+  technologyNames,
+} from "./home-sections";
 import type { Experience, PortfolioEvent, Project } from "./schemas";
 
 const project = (slug: string, status: Project["status"], featured = true): Project => ({
@@ -26,20 +34,22 @@ const job = (id: string, start: string, end?: string): Experience => ({
 const event = (id: string, date?: string): PortfolioEvent => ({ id, name: id, role: "participante", date, links: {} });
 
 describe("splitFeaturedProjects", () => {
-  it("só usa os projetos em destaque e separa concluídos de em desenvolvimento", () => {
+  it("traz todos os concluídos e, em desenvolvimento, só os destaques", () => {
     const result = splitFeaturedProjects([
       project("a", "concluido"),
       project("b", "em-desenvolvimento"),
       project("c", "concluido", false),
       project("d", "planejamento"),
+      project("e", "em-desenvolvimento", false),
     ]);
-    expect(result.completed.map((p) => p.slug)).toEqual(["a"]);
+    expect(result.completed.map((p) => p.slug)).toEqual(["a", "c"]);
     expect(result.inProgress.map((p) => p.slug)).toEqual(["b", "d"]);
   });
 
-  it("mostra no máximo 4 projetos em destaque", () => {
-    const many = ["a", "b", "c", "d", "e"].map((s) => project(s, "concluido"));
-    expect(splitFeaturedProjects(many).completed).toHaveLength(4);
+  it("o limite de 4 vale só para os em desenvolvimento", () => {
+    const slugs = ["a", "b", "c", "d", "e"];
+    expect(splitFeaturedProjects(slugs.map((s) => project(s, "concluido"))).completed).toHaveLength(5);
+    expect(splitFeaturedProjects(slugs.map((s) => project(s, "em-desenvolvimento"))).inProgress).toHaveLength(4);
   });
 });
 
@@ -95,5 +105,24 @@ describe("contactLinks", () => {
     });
     expect(links.map((l) => l.kind)).toEqual(["email", "linkedin", "github"]);
     expect(links[0].href).toBe("mailto:a@b.dev");
+  });
+});
+
+describe("contato direto", () => {
+  const github = "https://github.com/x";
+
+  it("só GitHub: não promete contato e o Hero mostra o link do perfil", () => {
+    expect(hasDirectContact({ links: { github } }, false)).toBe(false);
+    expect(heroContact({ links: { github } }, false)).toEqual({ kind: "github", href: github });
+  });
+
+  it("e-mail, LinkedIn ou formulário: o Hero leva à seção de contato", () => {
+    expect(heroContact({ email: "a@b.dev", links: { github } }, false)).toEqual({ kind: "contact" });
+    expect(heroContact({ links: { linkedin: "https://linkedin.com/in/x" } }, false)).toEqual({ kind: "contact" });
+    expect(heroContact({ links: {} }, true)).toEqual({ kind: "contact" });
+  });
+
+  it("sem canal nenhum: não há segundo botão", () => {
+    expect(heroContact({ links: {} }, false)).toBeUndefined();
   });
 });

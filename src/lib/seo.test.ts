@@ -20,8 +20,13 @@ describe("siteUrl", () => {
   });
 
   it("cai em localhost sem a variável", () => {
-    expect(siteUrl(undefined)).toBe("http://localhost:3000");
-    expect(siteUrl("")).toBe("http://localhost:3000");
+    expect(siteUrl("", "")).toBe("http://localhost:3000");
+    expect(siteUrl(" ", " ")).toBe("http://localhost:3000");
+  });
+
+  it("sem a variável, usa o domínio de produção da Vercel", () => {
+    expect(siteUrl("", "exemplo.vercel.app")).toBe("https://exemplo.vercel.app");
+    expect(siteUrl(BASE, "exemplo.vercel.app")).toBe(BASE);
   });
 
   it("falha com uma URL inválida em vez de gerar links quebrados", () => {
@@ -69,6 +74,15 @@ describe("buildSitemap", () => {
     expect(entries.map((e) => e.url)).toContain(`${BASE}/en/studies`);
     expect(entries.every((e) => e.lastModified === undefined)).toBe(true);
     expect(entries.every((e) => Object.keys(e.alternates.languages).sort().join() === "en,pt-BR,x-default")).toBe(true);
+  });
+
+  it("deixa de fora as páginas sem conteúdo", () => {
+    expect(buildSitemap([], BASE, ["/", "/projetos"]).map((e) => e.url)).toEqual([
+      `${BASE}/pt`,
+      `${BASE}/en`,
+      `${BASE}/pt/projetos`,
+      `${BASE}/en/projects`,
+    ]);
   });
 
   it("inclui os estudos de caso com o updatedAt mais recente entre os idiomas", () => {

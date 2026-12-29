@@ -18,6 +18,14 @@ describe("conteúdo cadastrado", () => {
     expect(featured).toBeLessThanOrEqual(4);
   });
 
+  it("traz os fluxos aprovados em 05/12/2026, na ordem", () => {
+    const flow = (slug: string) => projects.find((p) => p.slug === slug)?.flow?.map((step) => step.pt);
+    expect(flow("ai-discovery")).toEqual(["QR Code", "diagnóstico de IA", "telão"]);
+    expect(flow("questum")).toEqual(["prova .docx", "IA", "Moodle"]);
+    expect(flow("chatbot-whatsapp-lead-intelligence")).toEqual(["WhatsApp", "chatbot", "painel de leads"]);
+    expect(flow("neurosim-3d")).toBeUndefined();
+  });
+
   it("os indicadores saem dos dados, não de números digitados", () => {
     const stats = computeStats({ projects, events, experience });
     expect(stats.totalProjects).toBe(projects.length);

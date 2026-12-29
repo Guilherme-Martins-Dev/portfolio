@@ -2,6 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 
+import { MOBILE_BREAKPOINT } from "./chapters/chapters";
 import { WorkspaceScene } from "./WorkspaceScene";
 
 /**
@@ -11,13 +12,15 @@ import { WorkspaceScene } from "./WorkspaceScene";
  */
 export default function SceneCanvas({ onLost, route }: { onLost: () => void; route: string }) {
   const coarse = window.matchMedia("(pointer: coarse)").matches;
+  // Sem MSAA as bordas das placas e do notebook ficam tracejadas.
+  const desktop = window.matchMedia(`(min-width: ${MOBILE_BREAKPOINT}px)`).matches;
 
   return (
     <Canvas
       frameloop="demand"
       dpr={[1, coarse ? 1.25 : 1.5]}
       camera={{ fov: 42, near: 0.1, far: 60, position: [0, 0.4, 9] }}
-      gl={{ antialias: false, alpha: true, powerPreference: "default" }}
+      gl={{ antialias: desktop, alpha: true, powerPreference: "default" }}
       style={{ position: "absolute", inset: 0 }}
     >
       <WorkspaceScene onLost={onLost} route={route} />

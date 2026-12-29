@@ -1,15 +1,32 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-// Páginas internas (#18). Os dados vêm de src/content e podem estar vazios (TODO(guilherme));
-// os testes conferem só a estrutura: rota traduzida, um h1, metadata própria e acessibilidade.
-const pages = [
+import { events } from "../src/content";
+import { getVisiblePages } from "../src/lib/home-data";
+import { splitEvents } from "../src/lib/pages";
+
+// Páginas internas (#18). Os dados vêm de src/content; página sem conteúdo responde 404 (D26). Os
+// testes conferem só a estrutura: rota traduzida, um h1, metadata própria e acessibilidade.
+const visible = getVisiblePages();
+const allPages = [
   { pt: "/pt/sobre", en: "/en/about", titles: { pt: "Sobre", en: "About" } },
   { pt: "/pt/experiencia", en: "/en/experience", titles: { pt: "Experiência", en: "Experience" } },
   { pt: "/pt/eventos", en: "/en/events", titles: { pt: "Eventos", en: "Events" } },
   { pt: "/pt/estudos", en: "/en/studies", titles: { pt: "Estudos", en: "Studies" } },
   { pt: "/pt/contato", en: "/en/contact", titles: { pt: "Contato", en: "Contact" } },
 ] as const;
+const isVisible = (page: (typeof allPages)[number]) => visible.some((href) => page.pt === `/pt${href}`);
+const pages = allPages.filter(isVisible);
+
+test("/favicon.ico existe, para quando a primeira página aberta é um 404", async ({ request }) => {
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+});
+
+test("página sem conteúdo responde 404 nos dois idiomas", async ({ request }) => {
+  for (const page of allPages.filter((page) => !isVisible(page))) {
+    for (const path of [page.pt, page.en]) expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
 
 const locales = [
   { locale: "pt", lang: "pt-BR" },
@@ -49,9 +66,9 @@ test("a rota em português no prefixo /en redireciona para a URL traduzida", asy
 });
 
 test("o seletor de idioma leva para a página equivalente", async ({ page }) => {
-  await page.goto("/pt/eventos");
-  const switcher = page.locator('header a[hreflang="en"]').first();
-  await expect(switcher).toHaveAttribute("href", "/en/events");
+  await page.goto("/pt/sobre");
+  const switcher = page.locator('header a[hreflang="en"]:visible');
+  await expect(switcher).toHaveAttribute("href", "/en/about");
 });
 
 for (const { path, participation, organization } of [
@@ -59,9 +76,12 @@ for (const { path, participation, organization } of [
   { path: "/en/events", participation: "Participation", organization: "Organization and collaboration" },
 ]) {
   test(`${path} separa participação de organização e colaboração`, async ({ page }) => {
+    test.skip(!visible.includes("/eventos"), "nenhum evento cadastrado");
     await page.goto(path);
-    const headings = page.locator("main h2");
-    await expect(headings).toHaveText([participation, organization]);
+    // Grupo vazio não aparece.
+    const groups = splitEvents(events);
+    const expected = [...(groups.participation.length ? [participation] : []), ...(groups.organization.length ? [organization] : [])];
+    await expect(page.locator("main h2")).toHaveText(expected);
   });
 }
 
@@ -71,7 +91,8 @@ test("contato: e-mail selecionável, botão copiar e perfis só quando cadastrad
   const email = page.locator("[data-contact-email]");
 
   if ((await email.count()) === 0) {
-    // Sem e-mail nem perfis em profile.ts (TODO(guilherme)): só o aviso, nenhum link vazio.
+    // Sem e-mail em profile.ts (TODO(guilherme)): só os perfis cadastrados, nenhum link vazio.
+    expect(await page.locator("[data-contact-profile]").count()).toBeGreaterThan(0);
     await expect(page.locator("main a[href^='mailto:']")).toHaveCount(0);
     return;
   }
@@ -79,7 +100,7 @@ test("contato: e-mail selecionável, botão copiar e perfis só quando cadastrad
   const address = (await email.innerText()).trim();
   await expect(email).toHaveAttribute("href", `mailto:${address}`);
   await page.getByRole("button", { name: "Copiar e-mail" }).click();
-  await expect(page.getByRole("status")).toHaveText("E-mail copiado");
+  await expect(page.locator("main").getByRole("status")).toHaveText("E-mail copiado");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
 });
 

@@ -9,6 +9,7 @@ import { Events, Experience } from "@/components/home/timeline-sections";
 import { HomeSection } from "@/components/layout/home-section";
 import { SectionDots } from "@/components/layout/section-dots";
 import { profile } from "@/content";
+import { getVisibleSections } from "@/lib/home-data";
 import { localizedMetadata } from "@/lib/page-metadata";
 import { jsonLdScript, personJsonLd, type Locale } from "@/lib/seo";
 
@@ -19,15 +20,17 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">) {
 }
 
 // Home: Hero → Sobre (com a faixa de indicadores) → Experiência → Projetos → Eventos → Contato (briefing, fase 0).
+// Experiência, Eventos e Contato só aparecem quando têm conteúdo (D26).
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const locale = (await params).locale as Locale;
+  const sections = getVisibleSections();
   const person = personJsonLd({ ...profile, headline: profile.headline?.[locale] });
 
   return (
     <>
       {/* Dados estruturados Person (#24): só os campos cadastrados em profile.ts. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(person) }} />
-      <SectionDots />
+      <SectionDots sections={sections} />
       <HomeSection
         id="hero"
         aria-labelledby="hero-titulo"
@@ -39,10 +42,10 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <About>
         <Indicators />
       </About>
-      <Experience />
+      {sections.includes("experience") && <Experience />}
       <Projects />
-      <Events />
-      <Contact />
+      {sections.includes("events") && <Events />}
+      {sections.includes("contact") && <Contact />}
     </>
   );
 }

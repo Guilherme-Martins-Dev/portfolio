@@ -19,7 +19,7 @@ export type HomeSectionId = (typeof HOME_SECTIONS)[number]["id"];
 
 export const MENU_SECTIONS = HOME_SECTIONS.filter((section) => section.inMenu);
 
-/** Páginas internas (rotas de src/i18n/routing.ts) listadas no menu do celular e no rodapé. */
+/** Páginas internas (rotas de src/i18n/routing.ts) listadas no rodapé. */
 export const SITE_PAGES = [
   { pathname: "/sobre", label: "about" },
   { pathname: "/experiencia", label: "experience" },

@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { getVisibleSections } from "../src/lib/home-data";
+
 // Indicador lateral de seção (#60): links reais, só em telas largas.
 
 test("o indicador leva à seção pelo teclado e marca a seção atual", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/pt");
   const dots = page.getByRole("navigation", { name: "Seções da página" });
-  await expect(dots.getByRole("link")).toHaveCount(6);
+  await expect(dots.getByRole("link")).toHaveCount(getVisibleSections().length);
   await expect(dots.getByRole("link", { name: "Início" })).toHaveAttribute("aria-current", "location");
 
   const projects = dots.getByRole("link", { name: "Projetos" });
