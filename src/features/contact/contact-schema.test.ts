@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseContact } from "./contact-schema";
+import { parseContact, visibleServerStatus } from "./contact-schema";
 import { createRateLimiter } from "./rate-limit";
 
 const valid = { name: "Pessoa", email: "pessoa@exemplo.com", message: "Uma mensagem de teste." };
@@ -34,5 +34,12 @@ describe("createRateLimiter", () => {
     expect(limiter.check("ip", 20)).toBe(false);
     expect(limiter.check("outro", 20)).toBe(true);
     expect(limiter.check("ip", 1001)).toBe(true);
+  });
+});
+
+describe("visibleServerStatus", () => {
+  it("esconde o sucesso anterior quando o envio seguinte falha na validação", () => {
+    expect(visibleServerStatus("success", false)).toBe("success");
+    expect(visibleServerStatus("success", true)).toBeNull();
   });
 });

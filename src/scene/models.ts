@@ -7,7 +7,7 @@ import { DESK } from "./workspace-layout";
 
 /**
  * Mesa, luminária e planta em modelos CC0 (origem em `public/models/LICENCAS.md`). Eles chegam
- * depois da cena básica, um de cada vez; o que falhar fica de fora e a cena segue com o que há
+ * depois da cena básica, pedidos juntos e adicionados conforme chegam; o que falhar fica de fora e a cena segue com o que há
  * em código. No celular nada é baixado.
  */
 export type ModelId = "desk" | "lamp" | "plant";

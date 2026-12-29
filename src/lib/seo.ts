@@ -27,11 +27,16 @@ export const ogLocale = { pt: "pt_BR", en: "en_US" } as const satisfies Record<L
 const FALLBACK_SITE_URL = "http://localhost:3000";
 
 /**
- * URL base absoluta do site, sem barra no fim. Vem de NEXT_PUBLIC_SITE_URL (definida na Vercel
- * na #28); sem ela, cai em localhost para o build e os testes não quebrarem.
+ * URL base absoluta do site, sem barra no fim. Ordem: NEXT_PUBLIC_SITE_URL; senão o domínio de
+ * produção que a própria Vercel informa; senão localhost, para o build e os testes não quebrarem.
+ * O aviso de reserva no log do build sai do next.config.ts.
  */
-export function siteUrl(env: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
-  const value = env?.trim();
+export function siteUrl(
+  env: string | undefined = process.env.NEXT_PUBLIC_SITE_URL,
+  vercelHost: string | undefined = process.env.VERCEL_PROJECT_PRODUCTION_URL,
+): string {
+  const host = vercelHost?.trim();
+  const value = env?.trim() || (host && `https://${host}`);
   if (!value) return FALLBACK_SITE_URL;
   const url = new URL(value);
   return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
