@@ -6,22 +6,21 @@ import { parsePartialDate } from "./stats";
  * Funções puras: recebem as coleções de src/content e devolvem o que a interface mostra.
  */
 
-/** No máximo 4 projetos em destaque na Home (02-conteudo §2.3, storyboard §4). */
+/** No máximo 4 destaques em "Em desenvolvimento" na Home (02-conteudo §2.3, storyboard §4). */
 export const MAX_FEATURED = 4;
 
 export type HomeProjects = {
-  /** Projetos em destaque já concluídos. */
+  /** Todos os projetos concluídos, com ou sem `featured`. */
   completed: Project[];
-  /** Subseção "Em desenvolvimento" (D06): em desenvolvimento ou em planejamento. */
+  /** Subseção "Em desenvolvimento" (D06): destaques em desenvolvimento ou em planejamento. */
   inProgress: Project[];
 };
 
-/** Separa os projetos com `featured: true` entre concluídos e "Em desenvolvimento", na ordem do cadastro. */
+/** Todos os concluídos e, em "Em desenvolvimento", só os destaques; na ordem do cadastro. */
 export function splitFeaturedProjects(projects: Project[]): HomeProjects {
-  const featured = projects.filter((p) => p.featured).slice(0, MAX_FEATURED);
   return {
-    completed: featured.filter((p) => p.status === "concluido"),
-    inProgress: featured.filter((p) => p.status !== "concluido"),
+    completed: projects.filter((p) => p.status === "concluido"),
+    inProgress: projects.filter((p) => p.featured && p.status !== "concluido").slice(0, MAX_FEATURED),
   };
 }
 
@@ -117,4 +116,22 @@ export function contactLinks(profile: Pick<Profile, "email" | "links">): Contact
     profile.links.github ? { kind: "github", label: "GitHub", href: profile.links.github, external: true } : undefined,
   ];
   return links.filter((link): link is ContactLink => !!link);
+}
+
+type ContactProfile = Pick<Profile, "email" | "links">;
+
+/**
+ * Canal direto: e-mail, LinkedIn ou formulário ligado. Só o GitHub não conta, porque ninguém recebe
+ * mensagem por ele: sem canal direto o site não convida a entrar em contato.
+ */
+export function hasDirectContact(profile: ContactProfile, hasForm: boolean): boolean {
+  return !!profile.email || !!profile.links.linkedin || hasForm;
+}
+
+export type HeroContact = { kind: "contact" } | { kind: "github"; href: string };
+
+/** Segundo botão do Hero: "Entrar em contato", "Ver GitHub" ou nenhum. */
+export function heroContact(profile: ContactProfile, hasForm: boolean): HeroContact | undefined {
+  if (hasDirectContact(profile, hasForm)) return { kind: "contact" };
+  return profile.links.github ? { kind: "github", href: profile.links.github } : undefined;
 }

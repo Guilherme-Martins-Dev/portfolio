@@ -1,6 +1,7 @@
 import { events, experience, profile, projects, technologies } from "@/content";
+import { getContactConfig } from "@/features/contact/config";
 
-import { buildTimeline, contactLinks, splitFeaturedProjects, technologyNames } from "./home-sections";
+import { buildTimeline, contactLinks, hasDirectContact, heroContact, splitFeaturedProjects, technologyNames } from "./home-sections";
 import { computeStats, focusAreas, toIndicators } from "./stats";
 
 /**
@@ -30,4 +31,17 @@ export function getTimeline() {
 
 export function getContactLinks() {
   return contactLinks(profile);
+}
+
+/** Há e-mail, LinkedIn ou formulário ligado? */
+export function siteHasDirectContact() {
+  return hasDirectContact(profile, !!getContactConfig());
+}
+
+export function getHeroContact() {
+  return heroContact(profile, !!getContactConfig());
+}
+
+export function getTechnologyNames() {
+  return technologies.map((tech) => tech.name);
 }

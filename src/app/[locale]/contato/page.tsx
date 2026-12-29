@@ -1,30 +1,38 @@
 import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { profile } from "@/content";
 import { getContactConfig } from "@/features/contact/config";
 import { ContactForm } from "@/features/contact/contact-form";
 import { CopyEmail } from "@/features/contact/copy-email";
-import { getContactLinks } from "@/lib/home-data";
+import { getContactLinks, siteHasDirectContact } from "@/lib/home-data";
 import { pageMetadata } from "@/lib/page-metadata";
 
-export const generateMetadata = () => pageMetadata("ContactPage", "/contato");
+/** O texto só convida a conversar quando existe um canal direto. */
+const leadKey = () => (siteHasDirectContact() ? "leadDirect" : "lead");
+
+export async function generateMetadata() {
+  const t = await getTranslations("ContactPage");
+  return pageMetadata("ContactPage", "/contato", t(leadKey()));
+}
 
 /**
  * /contato (/en/contact): e-mail como texto selecionável + botão copiar, LinkedIn e GitHub.
  * Só aparece o que estiver em src/content/profile.ts (D08). O formulário (#26, P03) só aparece
- * quando RESEND_API_KEY, CONTACT_TO_EMAIL e as chaves do Turnstile estão definidas.
+ * quando RESEND_API_KEY, CONTACT_TO_EMAIL e as chaves do Turnstile estão definidas. Sem canal nenhum, 404.
  */
 export default function ContactPage() {
   const t = useTranslations("ContactPage");
-  // TODO(guilherme): preencher e-mail, LinkedIn e GitHub em src/content/profile.ts para aparecerem aqui.
+  // TODO(guilherme): preencher e-mail e LinkedIn em src/content/profile.ts para aparecerem aqui.
   const profiles = getContactLinks().filter((link) => link.kind !== "email");
   const contactForm = getContactConfig();
-  const hasChannels = !!profile.email || profiles.length > 0 || !!contactForm;
+  if (!profile.email && profiles.length === 0 && !contactForm) notFound();
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} lead={t("lead")} />
+      <PageHeader title={t("title")} lead={t(leadKey())} />
 
       {profile.email && (
         <section aria-labelledby="contato-email" className="flex flex-col gap-4">
@@ -70,8 +78,6 @@ export default function ContactPage() {
           <ContactForm siteKey={contactForm.turnstileSiteKey} />
         </section>
       )}
-
-      {!hasChannels && <p className="text-muted-foreground">{t("empty")}</p>}
     </PageContainer>
   );
 }

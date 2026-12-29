@@ -40,7 +40,7 @@ for (const locale of locales) {
       expect(filtered).toBeGreaterThan(0);
       expect(filtered).toBeLessThanOrEqual(total);
       for (const card of await cards.all()) await expect(card.locator("[data-status-badge]")).toHaveText(label);
-      await expect(page.getByRole("status")).toContainText(String(filtered));
+      await expect(page.locator("main").getByRole("status")).toContainText(String(filtered));
 
       await all.click();
       await expect(cards).toHaveCount(total);

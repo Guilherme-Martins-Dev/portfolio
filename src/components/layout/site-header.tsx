@@ -5,11 +5,13 @@ import { ReduceMotionToggle } from "@/components/shared/reduce-motion-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Link } from "@/i18n/navigation";
 import { MobileMenu } from "./mobile-menu";
-import { PageLinks, SectionLinks } from "./nav-links";
+import { SectionLinks } from "./nav-links";
 
 /**
  * Cabeçalho fixo (sticky) com altura `--header-height`, a mesma usada no
  * `scroll-margin-top` das seções. Marca provisória em texto até a logomarca (#2).
+ * No celular a barra tem só o nome e o botão do menu; idioma, tema e "Reduzir efeitos" ficam no
+ * rodapé do menu, com rótulo em texto. O que não vale na largura some com `display: none`.
  */
 export function SiteHeader() {
   const t = useTranslations("Navigation");
@@ -30,27 +32,22 @@ export function SiteHeader() {
           <SectionLinks className="flex items-center gap-6 text-sm" />
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           <LocaleSwitcher />
           <ReduceMotionToggle />
           <ThemeToggle />
-          <MobileMenu>
-            <nav aria-label={tLayout("mobileMenu")} className="flex flex-col gap-6">
-              <div>
-                <p id="menu-secoes" className="mb-3 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                  {tLayout("homeSections")}
-                </p>
-                <SectionLinks aria-labelledby="menu-secoes" className="flex flex-col gap-4 text-lg" />
-              </div>
-              <div className="border-t border-border pt-6">
-                <p id="menu-paginas" className="mb-3 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                  {tLayout("pages")}
-                </p>
-                <PageLinks aria-labelledby="menu-paginas" className="flex flex-col gap-3" />
-              </div>
-            </nav>
-          </MobileMenu>
         </div>
+
+        <MobileMenu>
+          <nav aria-label={tLayout("mobileMenu")}>
+            <SectionLinks className="flex flex-col gap-4 text-lg" />
+          </nav>
+          <div className="mt-6 flex flex-col items-start gap-4 border-t border-border pt-6">
+            <LocaleSwitcher />
+            <ThemeToggle showLabel />
+            <ReduceMotionToggle showLabel />
+          </div>
+        </MobileMenu>
       </div>
     </header>
   );

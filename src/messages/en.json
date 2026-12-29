@@ -1,8 +1,8 @@
 {
   "Metadata": {
     "title": "Guilherme Martins Bezerra",
-    "description": "Guilherme Martins Bezerra's portfolio: projects, experience, events and studies.",
-    "ogTagline": "Projects, experience, events and studies",
+    "description": "Portfolio of Guilherme Martins Bezerra: software, AI, 3D and hardware projects.",
+    "ogTagline": "Software, AI, 3D and hardware projects",
     "ogAlt": "Guilherme Martins Bezerra: portfolio"
   },
   "Navigation": {
@@ -21,11 +21,14 @@
     "en": "English"
   },
   "ThemeToggle": {
-    "label": "Toggle light/dark theme"
+    "label": "Toggle light/dark theme",
+    "short": "Theme"
   },
   "ReduceMotion": {
     "label": "Reduce effects",
-    "system": "Reduce effects (your system already asks for reduced motion)"
+    "system": "Reduce effects (your system already asks for reduced motion)",
+    "on": "Effects reduced",
+    "off": "Effects on"
   },
   "Layout": {
     "skipToContent": "Skip to content",
@@ -35,7 +38,7 @@
     "pages": "Pages",
     "contacts": "Contacts",
     "sectionDots": "Page sections",
-    "homeSections": "On this page"
+    "sourceCode": "Source code of this site"
   },
   "Sections": {
     "home": "Home",
@@ -47,11 +50,14 @@
   },
   "Hero": {
     "viewProjects": "View projects",
-    "contact": "Get in touch"
+    "contact": "Get in touch",
+    "github": "View GitHub"
   },
   "About": {
     "focusAreas": "Focus areas",
-    "stats": "Highlights"
+    "technologies": "Technologies",
+    "stats": "Highlights",
+    "more": "More about me"
   },
   "Areas": {
     "frontend": "Front-end",
@@ -78,7 +84,8 @@
     "caseStudy": "Read the case study",
     "repository": "Repository",
     "demo": "View live",
-    "confidential": "Client project: private code"
+    "confidential": "Client project: private code",
+    "viewAll": "See all projects ({count})"
   },
   "ProjectStatus": {
     "concluido": "Completed",
@@ -92,7 +99,9 @@
     "emptyExperience": "The experience timeline is being prepared.",
     "emptyEvents": "The events list is being prepared.",
     "organized": "Organized",
-    "participated": "Attended"
+    "participated": "Attended",
+    "moreExperience": "See full experience",
+    "moreEvents": "See all events"
   },
   "EventRole": {
     "participante": "Attendee",
@@ -102,7 +111,10 @@
     "apoio-tecnico": "Technical support"
   },
   "Contact": {
-    "lead": "Want to talk about a project, an opportunity or an event?",
+    "lead": "My profile and the source code of this site are on GitHub.",
+    "leadDirect": "Want to talk about a project, an opportunity or an event?",
+    "more": "See profiles",
+    "moreDirect": "Open the contact page",
     "channels": "Contact channels"
   },
   "ProjectsPage": {
@@ -143,7 +155,6 @@
   "AboutPage": {
     "title": "About",
     "lead": "Who Guilherme Martins Bezerra is, the focus areas and the technologies in use.",
-    "pending": "The full introduction is being prepared.",
     "focusAreas": "Focus areas",
     "technologies": "Technologies by area",
     "location": "Location",
@@ -184,13 +195,13 @@
   },
   "ContactPage": {
     "title": "Contact",
-    "lead": "Want to talk about a project, an opportunity or an event? Pick the channel you prefer.",
+    "lead": "My profile and the source code of this site are on GitHub.",
+    "leadDirect": "Want to talk about a project, an opportunity or an event? Reach me here.",
     "email": "Email",
     "copy": "Copy email",
     "copied": "Email copied",
     "copyFailed": "Couldn't copy. Select the address and copy it manually.",
     "profiles": "Profiles",
-    "empty": "Contact channels are being set up.",
     "form": "Message",
     "formLead": "Or write to me right here. The reply goes to the email you provide."
   },

@@ -4,6 +4,7 @@ import { HomeSection } from "@/components/layout/home-section";
 import { HorizontalTimeline } from "@/components/motion/horizontal-timeline";
 import { getTimeline } from "@/lib/home-data";
 import { formatPartialDate, type TimelineItem } from "@/lib/home-sections";
+import { MoreLink } from "./more-link";
 
 type ExperienceItem = Extract<TimelineItem, { kind: "experience" }>;
 type EventItem = Extract<TimelineItem, { kind: "event" }>;
@@ -39,6 +40,7 @@ export function Experience() {
           // TODO(guilherme): cadastrar experiências em src/content/experience.ts.
           <p className="text-muted-foreground">{tJourney("emptyExperience")}</p>
         )}
+        <MoreLink href="/experiencia">{tJourney("moreExperience")}</MoreLink>
       </div>
     </HomeSection>
   );
@@ -66,6 +68,7 @@ export function Events() {
           <EventGroup id="events-participacao" title={tJourney("participated")} items={participated} />
         </>
       )}
+      <MoreLink href="/eventos">{tJourney("moreEvents")}</MoreLink>
     </HomeSection>
   );
 }

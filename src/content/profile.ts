@@ -1,6 +1,15 @@
 import { defineCollection, profileSchema } from "@/lib/schemas";
 
-// TODO(guilherme): headline, bio, cidade, e-mail público e links (GitHub, LinkedIn).
+// TODO(guilherme): cidade, e-mail público e LinkedIn.
 export const profile = defineCollection("profile", profileSchema, {
   name: "Guilherme Martins Bezerra",
+  headline: {
+    pt: "Engenharia de Computação · Desenvolvimento Full-Stack · Inteligência Artificial",
+    en: "Computer Engineering · Full-Stack Development · Artificial Intelligence",
+  },
+  bio: {
+    pt: "Estudante de Engenharia de Computação e desenvolvedor interessado em construir soluções que conectam tecnologia, inteligência e pessoas.",
+    en: "Computer Engineering student and developer interested in building solutions that connect technology, intelligence and people.",
+  },
+  links: { github: "https://github.com/Guilherme-Martins-Dev" },
 });

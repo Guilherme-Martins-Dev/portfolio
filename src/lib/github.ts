@@ -9,6 +9,9 @@ import { z } from "zod";
 
 export const GITHUB_USER = "Guilherme-Martins-Dev";
 
+/** Repositório público deste site (D25). */
+export const SOURCE_CODE_URL = `https://github.com/${GITHUB_USER}/portfolio`;
+
 /** Repositórios que nunca aparecem no site (nome exato). */
 // TODO(guilherme): listar os repositórios que não devem aparecer.
 export const HIDDEN: readonly string[] = [];

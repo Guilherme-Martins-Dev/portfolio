@@ -70,7 +70,6 @@ for (const locale of locales) {
         const toggle = page.getByRole("button", { name: locale.openMenu });
         await toggle.click();
         await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "true");
-        // O menu do celular também lista as páginas (ex.: "Sobre" → /pt/sobre); aqui vale a âncora.
         await page
           .getByRole("navigation", { name: "Menu" })
           .locator(`a[href="${locale.path}#${section.id}"]`)
@@ -91,6 +90,25 @@ for (const locale of locales) {
       await page.keyboard.press("Escape");
       await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "false");
       await expect(page.locator("header [aria-expanded]")).toBeFocused();
+    });
+
+    test("menu do celular fecha quando o foco sai dele pelo Tab", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(locale.path);
+      await page.getByRole("button", { name: locale.openMenu }).click();
+      await page.locator("header [data-reduce-motion-toggle]:visible").focus();
+      await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Tab");
+      await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "false");
+    });
+
+    test("o nome aparece inteiro na barra do celular", async ({ page }) => {
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(locale.path);
+        const brand = page.getByRole("banner").getByRole("link", { name: "Guilherme Martins Bezerra" });
+        expect(await brand.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width}px`).toBe(true);
+      }
     });
 
     test("skip link é o primeiro foco e leva ao conteúdo", async ({ page }) => {

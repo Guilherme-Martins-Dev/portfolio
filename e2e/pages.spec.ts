@@ -50,7 +50,7 @@ test("a rota em português no prefixo /en redireciona para a URL traduzida", asy
 
 test("o seletor de idioma leva para a página equivalente", async ({ page }) => {
   await page.goto("/pt/eventos");
-  const switcher = page.locator('header a[hreflang="en"]').first();
+  const switcher = page.locator('header a[hreflang="en"]:visible');
   await expect(switcher).toHaveAttribute("href", "/en/events");
 });
 
@@ -71,7 +71,8 @@ test("contato: e-mail selecionável, botão copiar e perfis só quando cadastrad
   const email = page.locator("[data-contact-email]");
 
   if ((await email.count()) === 0) {
-    // Sem e-mail nem perfis em profile.ts (TODO(guilherme)): só o aviso, nenhum link vazio.
+    // Sem e-mail em profile.ts (TODO(guilherme)): só os perfis cadastrados, nenhum link vazio.
+    expect(await page.locator("[data-contact-profile]").count()).toBeGreaterThan(0);
     await expect(page.locator("main a[href^='mailto:']")).toHaveCount(0);
     return;
   }
@@ -79,7 +80,7 @@ test("contato: e-mail selecionável, botão copiar e perfis só quando cadastrad
   const address = (await email.innerText()).trim();
   await expect(email).toHaveAttribute("href", `mailto:${address}`);
   await page.getByRole("button", { name: "Copiar e-mail" }).click();
-  await expect(page.getByRole("status")).toHaveText("E-mail copiado");
+  await expect(page.locator("main").getByRole("status")).toHaveText("E-mail copiado");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
 });
 

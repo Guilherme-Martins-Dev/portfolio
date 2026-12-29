@@ -39,9 +39,9 @@ export async function localizedMetadata(
   };
 }
 
-/** Metadata de uma página interna: "Título · Nome do site", o parágrafo de abertura como descrição e o hreflang. */
-export async function pageMetadata(namespace: PageNamespace, href: PublicHref): Promise<Metadata> {
+/** Metadata de uma página interna: "Título · Nome do site", o parágrafo de abertura (ou `lead`) como descrição e o hreflang. */
+export async function pageMetadata(namespace: PageNamespace, href: PublicHref, lead?: string): Promise<Metadata> {
   const t = await getTranslations(namespace);
   const tMeta = await getTranslations("Metadata");
-  return localizedMetadata(href, { title: `${t("title")} · ${tMeta("title")}`, description: t("lead") });
+  return localizedMetadata(href, { title: `${t("title")} · ${tMeta("title")}`, description: lead ?? t("lead") });
 }

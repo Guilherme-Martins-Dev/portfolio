@@ -1,14 +1,16 @@
 import { useTranslations } from "next-intl";
 
 import { HomeSection } from "@/components/layout/home-section";
-import { ParallaxList } from "@/components/motion/parallax-list";
+import { projects as allProjects } from "@/content";
 import type { Project } from "@/lib/schemas";
 import { getHomeProjects } from "@/lib/home-data";
+import { MoreLink } from "./more-link";
 import { ProjectCard } from "./project-card";
 
 /**
- * Projetos (storyboard §4): os projetos com `featured: true`, com os concluídos primeiro e a
- * subseção "Em desenvolvimento" (D06) depois. Subseção sem projeto não aparece.
+ * Projetos (storyboard §4): todos os concluídos e, na subseção "Em desenvolvimento" (D06), os
+ * destaques. Subseção sem projeto não aparece. No computador é uma coluna à esquerda, para nenhum
+ * card ficar sobre a cena.
  */
 export function Projects() {
   const t = useTranslations("Sections");
@@ -26,6 +28,7 @@ export function Projects() {
       </h2>
       <ProjectGroup id="projetos-concluidos" title={tProjects("completed")} projects={completed} />
       <ProjectGroup id="projetos-em-desenvolvimento" title={tProjects("inProgress")} projects={inProgress} />
+      <MoreLink href="/projetos">{tProjects("viewAll", { count: allProjects.length })}</MoreLink>
     </HomeSection>
   );
 }
@@ -38,11 +41,11 @@ function ProjectGroup({ id, title, projects }: { id: string; title: string; proj
       <h3 id={id} className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
         {title}
       </h3>
-      <ParallaxList aria-labelledby={id} className="grid gap-6 md:grid-cols-2">
+      <ul aria-labelledby={id} className="grid gap-6 md:grid-cols-2 lg:max-w-lg lg:grid-cols-1">
         {projects.map((project) => (
           <ProjectCard key={project.slug} project={project} />
         ))}
-      </ParallaxList>
+      </ul>
     </div>
   );
 }

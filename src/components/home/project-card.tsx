@@ -5,7 +5,11 @@ import { getVisibleCaseStudies } from "@/lib/case-studies";
 import { getProjectTechnologies } from "@/lib/home-data";
 import { resolveCaseStudy } from "@/lib/projects-catalog";
 import type { Project } from "@/lib/schemas";
+import { cn } from "@/lib/utils";
 import { StatusBadge } from "./status-badge";
+
+const interactiveClass =
+  "transition-[transform,border-color,box-shadow] duration-300 ease-out transform-3d hover:border-ring focus-within:border-ring motion-safe:hover:-rotate-y-4 motion-safe:hover:rotate-x-3 motion-safe:hover:shadow-[0_24px_48px_-24px_var(--glow)] motion-safe:focus-within:-rotate-y-4 motion-safe:focus-within:rotate-x-3 motion-safe:focus-within:shadow-[0_24px_48px_-24px_var(--glow)]";
 
 const linkClass =
   "rounded-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring";
@@ -13,7 +17,8 @@ const linkClass =
 /**
  * Card de projeto da Home (storyboard §4). A profundidade em CSS 3D (inclinação + camadas em
  * `translateZ`) só existe com `motion-safe`, em dispositivos com hover; com movimento reduzido o
- * hover/foco muda só a borda. A stack e os links ficam sempre no HTML, nunca só no hover.
+ * hover/foco muda só a borda. Card sem nenhum link não reage ao hover: não há para onde ir. A stack
+ * e os links ficam sempre no HTML, nunca só no hover.
  * `headingLevel`: h4 na Home (dentro de "Projetos" > grupo), h2 na página /projetos.
  */
 export function ProjectCard({ project, headingLevel = 4 }: { project: Project; headingLevel?: 2 | 3 | 4 }) {
@@ -30,14 +35,25 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
     project.links.demo && { label: t("demo"), href: project.links.demo },
   ].filter((link) => !!link);
 
+  const interactive = !!caseStudy || external.length > 0;
+
   return (
     <li className="perspective-distant">
       <article
         aria-labelledby={titleId}
         data-project-card
-        className="group/card flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground transition-[transform,border-color,box-shadow] duration-300 ease-out transform-3d hover:border-ring focus-within:border-ring motion-safe:hover:-rotate-y-4 motion-safe:hover:rotate-x-3 motion-safe:hover:shadow-[0_24px_48px_-24px_var(--glow)] motion-safe:focus-within:-rotate-y-4 motion-safe:focus-within:rotate-x-3 motion-safe:focus-within:shadow-[0_24px_48px_-24px_var(--glow)]"
+        className={cn(
+          "group/card flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground",
+          interactive && interactiveClass,
+        )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 transition-transform duration-300 motion-safe:group-hover/card:translate-z-6 motion-safe:group-focus-within/card:translate-z-6">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2",
+            interactive &&
+              "transition-transform duration-300 motion-safe:group-hover/card:translate-z-6 motion-safe:group-focus-within/card:translate-z-6",
+          )}
+        >
           <Heading id={titleId} className="font-display text-2xl">
             {project.title}
           </Heading>
@@ -58,7 +74,7 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
           </ul>
         )}
 
-        {(caseStudy || external.length > 0) && (
+        {interactive && (
           <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-2 pt-2 text-sm">
             {caseStudy && (
               <li>

@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => withoutScene(page));
 // Movimento reduzido e botão "Reduzir efeitos" (#19). Roda nos dois projetos: com e sem
 // prefers-reduced-motion emulado.
 
-const toggle = (page: Page) => page.locator("header [data-reduce-motion-toggle]");
+const toggle = (page: Page) => page.locator("header [data-reduce-motion-toggle]:visible");
 const htmlHasAttribute = (page: Page) =>
   page.evaluate(() => document.documentElement.hasAttribute("data-reduce-motion"));
 
@@ -18,8 +18,14 @@ test("o botão Reduzir efeitos liga, persiste ao recarregar e desliga", async ({
   await expect(button).toHaveAccessibleName("Reduzir efeitos");
   await expect(button).toHaveAttribute("aria-pressed", "false");
 
+  // A dica aparece no foco e no hover; o clique troca o ícone e avisa em texto.
+  await button.focus();
+  await expect(page.locator("header [data-reduce-motion-tip]:visible")).toBeVisible();
+  const icon = await button.locator("svg").getAttribute("class");
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("header").getByRole("status")).toHaveText("Efeitos reduzidos");
+  expect(await button.locator("svg").getAttribute("class")).not.toBe(icon);
   expect(await htmlHasAttribute(page)).toBe(true);
 
   // O script do <head> aplica a escolha antes do primeiro paint (sem animar e depois parar).
@@ -39,7 +45,7 @@ test("em inglês o botão tem rótulo próprio", async ({ page }) => {
   await expect(toggle(page)).toHaveAccessibleName("Reduce effects");
 });
 
-test("com o botão ligado, o card perde a profundidade 3D e as transições", async ({ page }) => {
+test("com o botão ligado, o card não inclina e não tem transição", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/pt");
   await toggle(page).click();
