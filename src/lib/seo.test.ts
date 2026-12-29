@@ -20,8 +20,13 @@ describe("siteUrl", () => {
   });
 
   it("cai em localhost sem a variável", () => {
-    expect(siteUrl(undefined)).toBe("http://localhost:3000");
-    expect(siteUrl("")).toBe("http://localhost:3000");
+    expect(siteUrl("", "")).toBe("http://localhost:3000");
+    expect(siteUrl(" ", " ")).toBe("http://localhost:3000");
+  });
+
+  it("sem a variável, usa o domínio de produção da Vercel", () => {
+    expect(siteUrl("", "exemplo.vercel.app")).toBe("https://exemplo.vercel.app");
+    expect(siteUrl(BASE, "exemplo.vercel.app")).toBe(BASE);
   });
 
   it("falha com uma URL inválida em vez de gerar links quebrados", () => {
