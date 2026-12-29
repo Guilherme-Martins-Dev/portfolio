@@ -17,7 +17,7 @@ Cada decisão traz a origem (**PDF**, o planejamento original, ou **Pesquisa**, 
 | D26 | Seção ou página sem conteúdo some da Home, do menu, do rodapé, do indicador lateral, da cena e do sitemap, e a página responde 404; volta sozinha com o primeiro item cadastrado (29/12/2026) | Auditoria de qualidade | A D08 prevalece sobre os seis `id` fixos do briefing: um aviso de "em preparação" não informa nada a quem visita. A regra fica só em `src/lib/visibility.ts` |
 | D27 | Abaixo de 768 px a mesa é uma imagem no Hero, sem canvas e sem baixar o 3D (29/12/2026). **Aguarda o ok do Guilherme:** contraria a §7 do desenho de 04/12, que previa a cena simples no celular. O commit é isolado, para poder sair sem conflito | Auditoria de qualidade | Montar o 3D travava a página por cerca de 1,8 s num celular médio, e a cena atrás do texto foi lida como ilegível |
 | D28 | Todo projeto cadastrado tem ficha em `/projetos/<slug>`, com ou sem estudo de caso publicado, e o card inteiro leva a ela (29/12/2026) | Pedido do Guilherme | Quem se interessa precisa de um lugar para analisar cada projeto. A D08 continua valendo dentro da ficha: campo vazio não aparece. Rascunho de estudo de caso segue fora do ar |
-| D29 | As linguagens de cada projeto vêm da API do GitHub, só os nomes; link de repositório, só nos projetos de código público (29/12/2026) | Pedido do Guilherme | Mostra com o que cada projeto foi feito sem expor a stack interna de projeto privado |
+| D29 | As linguagens de cada projeto são as do código atual dele, só os nomes (pela API do GitHub quando ele está lá); link de repositório, só nos projetos de código público (29/12/2026) | Pedido do Guilherme | Mostra com o que cada projeto foi feito sem expor a stack interna de projeto privado |
 
 ## Identidade
 

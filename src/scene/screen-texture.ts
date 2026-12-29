@@ -127,14 +127,10 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   const left = width * 0.05;
   const right = width * 0.96;
 
-  // Caminho e posição.
+  // Caminho.
   context.font = `${SMALL}px ${MONO}`;
   context.fillStyle = MUTED;
-  context.fillText(screen.path, left, 66, width * 0.75);
-  context.textAlign = "right";
-  context.fillStyle = CYAN;
-  context.fillText(screen.position, right, 66);
-  context.textAlign = "left";
+  context.fillText(screen.path, left, 66, right - left);
   context.fillStyle = "rgba(127,141,179,0.35)";
   context.fillRect(left, 116, right - left, 3);
 

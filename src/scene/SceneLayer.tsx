@@ -105,6 +105,7 @@ export function SceneLayer() {
     <div
       aria-hidden="true"
       data-scene-layer
+      data-home={isHome || undefined}
       className="scene-backdrop pointer-events-none fixed inset-0 -z-10"
     >
       {ready && !failed && <SceneCanvas onLost={lose} route={pathname} />}

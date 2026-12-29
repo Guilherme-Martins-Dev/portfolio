@@ -127,3 +127,45 @@ test("sem JavaScript, o card abre a ficha e os ícones aparecem com o nome", asy
   await expect(page.locator("h1")).toBeVisible();
   await context.close();
 });
+
+for (const width of [375, 768, 1024, 1280]) {
+  test(`${width} px, tema claro: os links da ficha têm contraste de 4,5:1 sobre o fundo real, com os degradês`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/pt/projetos/${projects[1].slug}`);
+    const links = page.locator("main nav a:visible");
+    expect(await links.count()).toBeGreaterThan(1);
+    // O axe não calcula contraste sobre degradê: mede o pixel mais escuro atrás de cada link.
+    for (const link of await links.all()) {
+      await link.scrollIntoViewIfNeeded();
+      const color = await link.evaluate((el) => getComputedStyle(el).color);
+      await link.evaluate((el) => (el.style.color = "transparent"));
+      await expect(link).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+      const png = (await link.screenshot()).toString("base64");
+      const ratio = await page.evaluate(
+        async ({ png, color }) => {
+          const bytes = Uint8Array.from(atob(png), (char) => char.charCodeAt(0));
+          const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+          const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+          const luminance = (rgb: ArrayLike<number>) => {
+            const [r, g, b] = [rgb[0], rgb[1], rgb[2]].map((value) => {
+              const channel = value / 255;
+              return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          const text = luminance(context.getImageData(0, 0, 1, 1).data);
+          context.drawImage(image, 0, 0);
+          const { data } = context.getImageData(0, 0, image.width, image.height);
+          let darkest = 1;
+          for (let i = 0; i < data.length; i += 4) darkest = Math.min(darkest, luminance(data.subarray(i, i + 3)));
+          return (darkest + 0.05) / (text + 0.05);
+        },
+        { png, color },
+      );
+      expect(ratio, (await link.textContent())!).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}

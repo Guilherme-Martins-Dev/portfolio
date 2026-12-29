@@ -11,8 +11,6 @@ import { screenProjects, type ContentSource, type ScreenLocale } from "./screen-
 export type ProjectScreen = {
   /** Caminho no topo da tela: "projetos / questum". */
   path: string;
-  /** Posição na ordem da Home: "03/05". */
-  position: string;
   title: string;
   summary: string;
   status: string;
@@ -30,16 +28,12 @@ const messages = { pt, en };
 const MAX_DOCKED = 3;
 
 export function projectScreen(source: ContentSource, slug: string, locale: ScreenLocale): ProjectScreen | null {
-  const list = screenProjects(source);
-  const index = list.findIndex((project) => project.slug === slug);
-  if (index === -1) return null;
-  const project = list[index];
+  const project = screenProjects(source).find((item) => item.slug === slug);
+  if (!project) return null;
   const m = messages[locale];
-  const twoDigits = (value: number) => String(value).padStart(2, "0");
   const used = technologyNames(projectTechIds(project), source.technologies);
   return {
     path: `${m.Sections.projects.toLowerCase()} / ${project.slug}`,
-    position: `${twoDigits(index + 1)}/${twoDigits(list.length)}`,
     title: project.title,
     summary: project.summary[locale],
     status: m.ProjectStatus[project.status],

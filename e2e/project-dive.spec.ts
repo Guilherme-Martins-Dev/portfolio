@@ -162,6 +162,9 @@ for (const [home, list] of [
     await page.goto(home);
     await sceneReady(page);
     const [again] = await screenButtons(page, slug);
+    await page.mouse.move(again.x, again.y - 150);
+    // Só clica depois de a tela responder ao mouse.
+    await expect.poll(() => cursor(page)).toBe("pointer");
     await page.mouse.click(again.x, again.y - 150);
     await expect(page).toHaveURL(new RegExp(`${list}/${slug}$`));
   });
@@ -197,6 +200,28 @@ test("só com o teclado: Tab traz o projeto para a tela, Enter abre a ficha e Vo
   await expect(page).toHaveURL(/\/pt$/);
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(4);
 });
+
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`${viewport.width}×${viewport.height}: Tab por todos os links dos cards, e a tela sempre mostra o card focado`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/pt");
+    await sceneReady(page);
+    const list = await slugs(page);
+    await scrollToProject(page, list[0]);
+    await cards(page).nth(0).locator("[data-sheet-link]").focus();
+    const focused = () => page.evaluate(() => document.activeElement?.closest<HTMLElement>("article[data-slug]")?.dataset.slug);
+    const visited: string[] = [];
+    for (let slug = await focused(); slug; slug = await focused()) {
+      await expectProject(page, slug);
+      if (slug !== visited.at(-1)) visited.push(slug);
+      await page.keyboard.press("Tab");
+    }
+    expect(visited).toEqual(list);
+  });
+}
 
 test("elemento da página tem prioridade sobre a tela", async ({ page }) => {
   await page.goto("/pt");

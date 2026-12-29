@@ -2,17 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { events, experience, profile, projects, technologies } from "@/content";
 import { buttonRects, hitButton, projectScreen } from "./project-screen";
-import { screenProjects } from "./screen-content";
 
 const published = { profile, projects, technologies, events, experience };
 
 describe("tela do projeto em foco", () => {
-  it("mostra os dados do projeto, com a posição calculada pela ordem da Home", () => {
-    const list = screenProjects(published);
-    const index = list.findIndex((project) => project.slug === "questum");
+  it("mostra os dados do projeto", () => {
     const screen = projectScreen(published, "questum", "pt")!;
     expect(screen.path).toBe("projetos / questum");
-    expect(screen.position).toBe(`0${index + 1}/0${list.length}`);
     expect(screen.status).toBe("Em desenvolvimento");
     expect(screen.details).toEqual(["TypeScript · Python · SQL · Moodle", "Equipe: 8"]);
     // As placas na mesa: o que é próprio do projeto antes das linguagens, no máximo três.

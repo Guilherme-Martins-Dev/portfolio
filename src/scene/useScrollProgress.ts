@@ -56,12 +56,13 @@ function cardByScroll({ ids, stops, cards, maxScroll }: Sections): Card | undefi
   return cards[nearestIndex(centers, readingLine(centers[0], centers[centers.length - 1], stop, leave, window.scrollY))];
 }
 
-/** Prioridade: o card do link focado pelo teclado (enquanto na janela), o que está sob o mouse, o da rolagem. */
+/** Prioridade: o card do link focado pelo teclado (enquanto o link aparece na janela), o que está sob o mouse, o da rolagem. */
 function focusedCard(sections: Sections, hovered: HTMLElement | null): HTMLElement | undefined {
   const { cards } = sections;
-  const byKeyboard = cards.find(({ element, center }) => {
-    const inView = center > window.scrollY && center < window.scrollY + window.innerHeight;
-    return inView && element.querySelector(":focus-visible");
+  const byKeyboard = cards.find(({ element }) => {
+    // Vale o link, não o meio do card: o navegador só rola até o link aparecer.
+    const link = element.querySelector(":focus-visible")?.getBoundingClientRect();
+    return link && link.bottom > 0 && link.top < window.innerHeight;
   });
   return (byKeyboard ?? cards.find(({ element }) => element === hovered) ?? cardByScroll(sections))?.element;
 }
