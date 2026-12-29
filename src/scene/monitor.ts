@@ -43,7 +43,7 @@ export function createMonitor(keep: Keep) {
     screen,
 
     setPalette(palette: Palette) {
-      body.color.set(palette.dark ? "#1c1f26" : "#b4bac5");
+      body.color.set(palette.dark ? "#1c1f26" : "#5c6575");
       display.color.set(palette.dark ? "#070d1f" : "#101a38");
     },
 

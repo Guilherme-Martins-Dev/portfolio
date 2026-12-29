@@ -50,11 +50,12 @@ describe("buildWorkspace", () => {
     }
   });
 
-  it("agrupa por área e dá placa maior ao destaque", () => {
+  it("agrupa por área e dá placa maior ao destaque e a quem só tem o nome", () => {
     const tech = techOf(sample);
     const [react, next, python, moodle] = ["react", "next", "python", "moodle"].map((id) => tech.find((panel) => panel.techId === id)!);
     expect(distance(react.home, next.home)).toBeLessThan(distance(react.home, python.home));
-    expect(moodle.size[0]).toBeGreaterThan(python.size[0]);
+    expect(moodle.size[0]).toBeGreaterThan(react.size[0]);
+    expect(python.size[0]).toBeGreaterThan(react.size[0]);
   });
 
   it("empilhadas, as placas ficam atrás do notebook", () => {

@@ -47,6 +47,9 @@ function readPalette(): Palette {
 const activeChapters = (ids: readonly string[]): readonly SceneChapter[] =>
   ids.length > 0 ? chapters.filter((chapter) => ids.includes(chapter.id)) : [chapters[0]];
 
+/** Tempo para a cena aparecer ou sumir ao entrar e sair da Home. */
+const FADE_SECONDS = 0.4;
+
 // Mutações de objetos Three.js vindos de hooks ficam em funções fora do componente.
 /** A cena inteira esmaece no CSS: mais barato que mexer na opacidade de cada material. */
 function setPresence(canvas: HTMLCanvasElement, presence: number) {
@@ -72,6 +75,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   const { camera, gl, scene, invalidate, size, viewport, setDpr } = useThree();
   const smooth = useRef(sceneScroll.get());
   const intro = useRef(0);
+  /** Presença da cena na página: 1 na Home, 0 fora dela (no celular, só no Hero). */
+  const fade = useRef(0);
   // O quadro anterior assentou: o próximo vem depois de uma pausa.
   const idle = useRef(false);
   const pointer = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
@@ -128,7 +133,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       return;
     }
     const move = (event: PointerEvent) => {
-      if (paused.current) return;
+      if (paused.current || !sceneScroll.visible()) return;
       target.tx = (event.clientX / window.innerWidth) * 2 - 1;
       target.ty = (event.clientY / window.innerHeight) * 2 - 1;
       invalidate();
@@ -141,7 +146,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(
     () =>
       sceneScroll.subscribe(() => {
-        if (!paused.current) invalidate();
+        // Escondida, a cena não acompanha a rolagem; o último pedido é o que a apaga.
+        if (!paused.current && (sceneScroll.visible() || fade.current > 0)) invalidate();
       }),
     [invalidate, paused],
   );
@@ -169,11 +175,23 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       window.__sceneDpr = nextDpr;
     }
 
-    // Scroll suavizado (ou direto, com movimento reduzido).
+    // Fora da Home a cena se apaga e para de desenhar; na volta, já aparece na pose certa.
     const target = sceneScroll.get();
+    const visible = sceneScroll.visible();
+    if (fade.current === 0) smooth.current = target;
+    const step = reducedMotion ? 1 : dt / FADE_SECONDS;
+    fade.current = visible ? Math.min(1, fade.current + step) : Math.max(0, fade.current - step);
+    if (fade.current === 0) {
+      setPresence(gl.domElement, 0);
+      idle.current = true;
+      return;
+    }
+
+    // Scroll suavizado (ou direto, com movimento reduzido).
     smooth.current = reducedMotion ? target : damp(smooth.current, target, 5.2, dt);
     let settled = Math.abs(target - smooth.current) < 0.0005;
     if (settled) smooth.current = target;
+    if (fade.current !== (visible ? 1 : 0)) settled = false;
 
     // Entrada: ~1,3 s até assentar; depois, sem scroll nem cursor, a cena para de desenhar.
     intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, dt);
@@ -196,7 +214,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       world.showScreens(screenFor(id, locale), getComputedStyle(document.body).fontFamily || "sans-serif");
     }
     const state = lerpWorld(active[a].world, active[b].world, t);
-    setPresence(gl.domElement, state.presence);
+    setPresence(gl.domElement, state.presence * fade.current);
     world.update({
       ...state,
       enter: smootherstep(intro.current),

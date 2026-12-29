@@ -4,11 +4,14 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { routing } from "@/i18n/routing";
 import { SceneFallback } from "./SceneFallback";
 
 // Three.js só entra neste chunk, carregado no cliente depois do primeiro desenho: nunca no
 // bundle inicial e nunca no servidor. O LCP é o título do Hero, não a cena.
 const SceneCanvas = dynamic(() => import("./Canvas"), { ssr: false });
+
+const homePaths = new Set(routing.locales.map((locale) => `/${locale}`));
 
 function hasWebGL(): boolean {
   try {
@@ -22,14 +25,17 @@ function hasWebGL(): boolean {
 /**
  * Camada fixa atrás do conteúdo, montada uma vez no layout. Sempre mostra o fundo 2D (gradiente
  * com os tokens da marca): é o fallback sem WebGL e também o placeholder enquanto a cena carrega,
- * então a página nunca fica vazia nem muda de tamanho. O canvas é decorativo (`aria-hidden`).
+ * então a página nunca fica vazia nem muda de tamanho. O canvas é decorativo (`aria-hidden`). A cena
+ * é da Home: quem começa por outra página só baixa o 3D ao entrar nela; depois o canvas fica.
  */
 export function SceneLayer() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
+  const isHome = homePaths.has(pathname.replace(/\/$/, ""));
 
   useEffect(() => {
+    if (!isHome) return;
     // A detecção roda no callback (não direto no efeito) e só então decide: cena ou fallback 2D.
     const start = () => (hasWebGL() ? setReady(true) : setFailed(true));
     if (typeof window.requestIdleCallback === "function") {
@@ -38,7 +44,7 @@ export function SceneLayer() {
     }
     const id = window.setTimeout(start, 300);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [isHome]);
 
   return (
     <div
@@ -47,7 +53,7 @@ export function SceneLayer() {
       className="scene-backdrop pointer-events-none fixed inset-0 -z-10"
     >
       {ready && !failed && <SceneCanvas onLost={() => setFailed(true)} route={pathname} />}
-      {failed && <SceneFallback />}
+      {failed && isHome && <SceneFallback />}
       <div className="scene-shade absolute inset-0" />
     </div>
   );

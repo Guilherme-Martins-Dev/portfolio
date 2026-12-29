@@ -26,7 +26,7 @@ export function Contact() {
       <h2 id="contact-titulo" className="font-display text-4xl sm:text-5xl">
         {t("contact")}
       </h2>
-      <p className="max-w-xl text-lg text-muted-foreground">{tContact(direct ? "leadDirect" : "lead")}</p>
+      <p className="max-w-[40ch] text-lg text-muted-foreground">{tContact(direct ? "leadDirect" : "lead")}</p>
       {links.length > 0 && (
         <ul aria-label={tContact("channels")} className="flex flex-wrap gap-3">
           {links.map((link, index) => (

@@ -31,16 +31,23 @@ export function SectionDots({ sections }: { sections: HomeSectionId[] }) {
 
   return (
     <nav aria-label={layout("sectionDots")} className="fixed top-1/2 right-4 z-10 hidden -translate-y-1/2 xl:block">
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-1 rounded-full border border-border bg-background/70 p-1 backdrop-blur-sm">
         {HOME_SECTIONS.filter(({ id }) => sections.includes(id)).map(({ id, label }) => (
           <li key={id}>
             <a
               href={`#${id}`}
               aria-current={current === id ? "location" : undefined}
-              className="group grid size-6 place-items-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+              className="group relative grid size-6 place-items-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className="size-2 rounded-full border border-muted-foreground group-hover:bg-muted-foreground group-aria-[current]:h-4 group-aria-[current]:border-link group-aria-[current]:bg-link" />
               <span className="sr-only">{t(label)}</span>
+              {/* Nome visível no hover e no foco; o leitor de tela usa o de cima. */}
+              <span
+                aria-hidden="true"
+                className="absolute right-full mr-3 hidden rounded-md border border-border bg-popover px-2 py-1 text-xs whitespace-nowrap text-popover-foreground group-hover:block group-focus-visible:block"
+              >
+                {t(label)}
+              </span>
             </a>
           </li>
         ))}

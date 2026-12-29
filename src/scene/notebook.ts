@@ -113,8 +113,8 @@ export function createNotebook(keep: Keep) {
     },
 
     setPalette(palette: Palette) {
-      body.color.set(palette.dark ? "#30343e" : "#bcc2cc");
-      keys.color.set(palette.dark ? "#14161c" : "#7f8794");
+      body.color.set(palette.dark ? "#30343e" : "#8e97a8");
+      keys.color.set(palette.dark ? "#14161c" : "#3c4350");
       desk.color.set(palette.dark ? "#161c2c" : "#dfe6f2");
       display.color.set(palette.dark ? "#070d1f" : "#101a38");
     },

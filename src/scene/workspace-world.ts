@@ -130,7 +130,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   let palette: Palette | null = null;
   let stage: THREE.Scene | null = null;
   const reflect = () => {
-    if (stage && palette) stage.environmentIntensity = palette.dark ? 0.35 : 1;
+    if (stage && palette) stage.environmentIntensity = palette.dark ? 0.35 : 0.4;
   };
   let disposed = false;
 
@@ -211,13 +211,14 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       block.color.copy(next.glass);
       notebook.setPalette(next);
       monitor.setPalette(next);
-      ambient.intensity = next.dark ? 0.22 : 0.75;
-      key.intensity = next.dark ? 0.55 : 1.4;
+      // No claro, luz de dia vinda de um lado: o ambiente fica baixo para as peças terem contraste.
+      ambient.intensity = next.dark ? 0.22 : 0.3;
+      key.intensity = next.dark ? 0.55 : 2.1;
       key.color.set(next.dark ? "#b9c8ff" : "#fff6ea");
-      lamp.intensity = next.dark ? 14 : 3;
-      rimCyan.intensity = next.dark ? 0.9 : 0.15;
-      rimPurple.intensity = next.dark ? 0.9 : 0.15;
-      screens.intensity = next.dark ? 3 : 0;
+      lamp.intensity = next.dark ? 14 : 7;
+      rimCyan.intensity = next.dark ? 0.9 : 0.5;
+      rimPurple.intensity = next.dark ? 0.9 : 0.5;
+      screens.intensity = next.dark ? 3 : 1;
       reflect();
       for (const { face } of slots) face.color.copy(next.ink);
     },
@@ -230,14 +231,13 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       root.rotation.x = ROOT_TILT + input.pointerY * 0.04;
       notebook.setLid(input.lid * input.enter);
 
-
       if (!palette) return;
       tint.copy(palette.cyan).lerp(palette.purple, input.hue);
       edge.color.copy(tint);
       edge.opacity = (palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow) * input.enter;
       notebook.setLook(tint, input.glow, input.enter);
       monitor.setLook(tint, input.glow, input.enter);
-      shadows.setOpacity((palette.dark ? 0.6 : 0.28) * input.enter);
+      shadows.setOpacity((palette.dark ? 0.6 : 0.42) * input.enter);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3) * input.enter;
       for (const { face } of slots) face.opacity = (0.7 + 0.25 * input.glow) * input.enter;
     },

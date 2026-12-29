@@ -150,3 +150,31 @@ test("com movimento reduzido a cena salta de pose em pose, sem quadros intermedi
   expect(seen.length).toBeGreaterThan(1);
   for (const value of seen) expect(Number.isInteger(value), String(value)).toBe(true);
 });
+
+test("quem começa por uma página interna só baixa o 3D ao entrar na Home, e a cena some fora dela", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  let three = 0;
+  page.on("response", async (response) => {
+    if (!/\.js(\?|$)/.test(response.url())) return;
+    if ((await response.text().catch(() => "")).includes("WebGLRenderer")) three += 1;
+  });
+  await page.goto("/pt/contato");
+  await page.waitForTimeout(3000);
+  expect(three).toBe(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
+
+  await page.getByRole("banner").getByRole("link", { name: "Guilherme Martins Bezerra" }).click();
+  if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+  expect(three).toBeGreaterThan(0);
+  const opacity = () => page.locator("canvas").evaluate((canvas) => Number(canvas.style.opacity));
+  await expect.poll(opacity, { timeout: 10_000 }).toBe(1);
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Sobre", exact: true }).click();
+  await expect(page).toHaveURL(/\/pt\/sobre$/);
+  await expect.poll(opacity, { timeout: 10_000 }).toBe(0);
+  // Escondida, a rolagem não acorda a cena.
+  const before = await parkedFrames(page);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.waitForTimeout(500);
+  expect(await frames(page)).toBe(before);
+});

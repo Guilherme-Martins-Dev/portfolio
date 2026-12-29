@@ -4,8 +4,8 @@ import { CountUp } from "@/components/motion/count-up";
 import { getHomeIndicators } from "@/lib/home-data";
 
 /**
- * Indicadores (D05): calculados dos dados, em faixa dentro de #about. Zero itens = o indicador não aparece;
- * sem nenhum indicador, a faixa inteira não aparece (nada de números decorativos).
+ * Indicadores (D05): calculados dos dados, em 2×2 dentro de #about, na coluna do texto. Zero itens = o indicador não aparece;
+ * sem nenhum indicador, o bloco inteiro não aparece (nada de números decorativos).
  */
 export async function Indicators() {
   const indicators = await getHomeIndicators();
@@ -23,7 +23,7 @@ function IndicatorsView({ indicators }: { indicators: { key: string; value: numb
       <h3 id="about-indicadores" className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
         {t("stats")}
       </h3>
-      <ul aria-labelledby="about-indicadores" className="grid grid-cols-2 gap-6 md:grid-cols-4">
+      <ul aria-labelledby="about-indicadores" className="grid grid-cols-[repeat(2,minmax(0,10rem))] gap-6">
         {indicators.map((indicator, index) => (
           <li key={indicator.key} className="flex flex-col gap-1">
             <CountUp value={indicator.value} index={index} className="font-display text-5xl" />

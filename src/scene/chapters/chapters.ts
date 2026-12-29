@@ -6,7 +6,9 @@
  * Conceito (P06 revisada): Digital Workspace + Tech Ecosystem + Interactive Tech Interface. Placas
  * 3D com os logos de `technologies.ts`, agrupadas por área em arco em volta de um notebook sobre
  * a mesa. Cada capítulo muda algo que informa: o notebook abre no Hero, as placas se abrem em
- * Sobre/Experiência, ganham brilho em Projetos e se recolhem, com a tampa baixando, no Contato.
+ * Sobre/Experiência, ganham brilho em Projetos e se recolhem no Contato, com a tela ainda aberta.
+ * O texto é protegido pelo lugar da câmera e pelo degradê da coluna (`.scene-shade`), não por
+ * transparência: a cena só fica discreta atrás dos cards de Projetos.
  */
 export type Vec3 = readonly [number, number, number];
 
@@ -49,15 +51,15 @@ export const chapters: readonly SceneChapter[] = [
   },
   {
     id: "about",
-    camera: { position: [-5.4, 1.6, 8.8], target: [-3.5, -0.1, 0], fov: 40 },
+    camera: { position: [-4.8, 1.7, 9.8], target: [-3.9, 0, 0], fov: 40 },
     mobile: { position: [-1.8, 1.2, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.9, turn: 0.1, hue: 0.2, glow: 0.6, lid: 1, presence: 0.45 },
+    world: { spread: 0.8, turn: 0.1, hue: 0.2, glow: 0.6, lid: 1, presence: 1 },
   },
   {
     id: "experience",
-    camera: { position: [1.8, 1.1, 9], target: [-0.5, -0.1, 0], fov: 42 },
+    camera: { position: [1.2, 1.0, 10.2], target: [-2.4, 0, 0], fov: 40 },
     mobile: { position: [2.4, 0.6, 18.5], target: [0, 3.4, 0], fov: 52 },
-    world: { spread: 1, turn: -0.08, hue: 0.4, glow: 0.35, lid: 1, presence: 0.65 },
+    world: { spread: 0.8, turn: -0.08, hue: 0.4, glow: 0.35, lid: 1, presence: 1 },
   },
   {
     id: "projects",
@@ -69,12 +71,12 @@ export const chapters: readonly SceneChapter[] = [
     id: "events",
     camera: { position: [-8, 2.2, 10], target: [-3.6, -0.4, 0], fov: 40 },
     mobile: { position: [-2, -0.4, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.8, turn: -0.2, hue: 0.85, glow: 0.55, lid: 0.9, presence: 0.55 },
+    world: { spread: 0.8, turn: -0.2, hue: 0.85, glow: 0.55, lid: 0.9, presence: 1 },
   },
   {
     id: "contact",
-    camera: { position: [-3.4, 1.8, 11], target: [-3.5, -0.2, 0], fov: 40 },
+    camera: { position: [-2.6, 1.7, 11.4], target: [-3.3, -0.1, 0], fov: 40 },
     mobile: { position: [0, 0.4, 18.5], target: [0, 3.4, 0], fov: 50 },
-    world: { spread: 0.25, turn: -0.12, hue: 0.15, glow: 0.8, lid: 0.55, presence: 0.8 },
+    world: { spread: 0.6, turn: -0.12, hue: 0.15, glow: 0.8, lid: 1, presence: 1 },
   },
 ];

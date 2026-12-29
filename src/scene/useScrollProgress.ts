@@ -3,9 +3,12 @@
 import { useEffect } from "react";
 
 import { ScrollTrigger } from "@/motion/gsap";
-import { chapters } from "./chapters/chapters";
+import { chapters, MOBILE_BREAKPOINT } from "./chapters/chapters";
 import { chapterStops, chapterValue } from "./progress";
 import { sceneScroll } from "./scroll-store";
+
+/** No celular a cena é só do Hero: some depois desta fração da janela, antes de o texto passar sobre ela. */
+const MOBILE_VISIBLE = 0.1;
 
 type Sections = { ids: string[]; stops: number[] };
 
@@ -46,11 +49,12 @@ export function useScrollProgress(reducedMotion: boolean, route: string) {
 
     const update = () => {
       if (!sections) {
-        sceneScroll.set(0, []);
+        sceneScroll.set(0, [], false);
         return;
       }
       const value = chapterValue(sections.stops, window.scrollY, window.innerHeight);
-      sceneScroll.set(reducedMotion ? Math.round(value) : value, sections.ids);
+      const show = window.innerWidth >= MOBILE_BREAKPOINT || window.scrollY < window.innerHeight * MOBILE_VISIBLE;
+      sceneScroll.set(reducedMotion ? Math.round(value) : value, sections.ids, show);
     };
 
     const trigger = ScrollTrigger.create({

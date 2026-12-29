@@ -4,7 +4,7 @@ import { profile } from "@/content";
 import { getHeroContact } from "@/lib/home-data";
 
 const secondaryClass =
-  "rounded-md border border-border px-5 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
+  "rounded-md border border-border bg-background px-5 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
 
 /**
  * Hero da Home: nome (h1 renderizado no servidor, é o LCP), posicionamento e CTAs.

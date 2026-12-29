@@ -34,6 +34,8 @@ export const ROOT_TILT = 0.06;
 
 const TILE = 0.62;
 const TILE_DESTAQUE = 0.78;
+/** Sem logo, o nome escrito precisa de placa maior para ser lido. */
+const TILE_LABEL = 0.78;
 
 /** Duas alturas alternadas, da esquerda para a direita, acima das telas. */
 const ARC: readonly (readonly [number, number])[] = Array.from({ length: 8 }, (_, index) => [
@@ -65,7 +67,7 @@ export function buildWorkspace(items: readonly Technology[]): WorkspacePanel[] {
     // Poucas placas ficam centradas no arco, sem pender para a esquerda.
     const free = Math.max(0, ARC.length - ordered.length);
     const home = slot(index + Math.floor(free / 2));
-    const side = tech.destaque ? TILE_DESTAQUE : TILE;
+    const side = tech.destaque ? TILE_DESTAQUE : tech.logo ? TILE : TILE_LABEL;
     return {
       id: `tech-${tech.id}`,
       size: [side, side],

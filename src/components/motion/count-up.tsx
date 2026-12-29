@@ -38,7 +38,7 @@ export function CountUp({ value, index = 0, className }: { value: number; index?
         },
       });
       el.textContent = "0";
-      const trigger = ScrollTrigger.create({ trigger: el, start: "top 80%", once: true, onEnter: () => tween.play() });
+      const trigger = ScrollTrigger.create({ trigger: el, start: "top bottom", once: true, onEnter: () => tween.play() });
 
       return () => {
         trigger.kill();

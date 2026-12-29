@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { chapters, type Vec3 } from "./chapters/chapters";
-import { lerpWorld, poseFor } from "./progress";
+import { poseFor } from "./progress";
 import { projectPoint } from "./projection";
 import { MONITOR, NOTEBOOK, ROOT_TILT } from "./workspace-layout";
 
@@ -31,13 +31,7 @@ describe("câmera por capítulo", () => {
     expect(distanceTo("projects", notebook)).toBeGreaterThan(distanceTo("hero", notebook) + 2);
   });
 
-  it("a cena fica inteira no Hero e mais discreta atrás dos cartões de projeto", () => {
-    expect(chapter("hero").world.presence).toBe(1);
-    for (const item of chapters) {
-      expect(item.world.presence).toBeGreaterThan(0);
-      expect(item.world.presence).toBeLessThanOrEqual(1);
-      if (item.id !== "projects") expect(item.world.presence).toBeGreaterThan(chapter("projects").world.presence);
-    }
-    expect(lerpWorld(chapter("hero").world, chapter("projects").world, 0.5).presence).toBeCloseTo((1 + chapter("projects").world.presence) / 2);
+  it("a cena aparece inteira em toda a Home, menos atrás dos cartões de projeto", () => {
+    for (const item of chapters) expect(item.world.presence, item.id).toBe(item.id === "projects" ? 0.3 : 1);
   });
 });

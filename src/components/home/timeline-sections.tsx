@@ -100,7 +100,7 @@ function TimelineEntry({ item }: { item: TimelineItem }) {
       </p>
       <h3 className="text-lg font-semibold">{title}</h3>
       {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
-      {item.description && <p className="max-w-2xl">{item.description[locale]}</p>}
+      {item.description && <p className="max-w-[40ch]">{item.description[locale]}</p>}
     </li>
   );
 }

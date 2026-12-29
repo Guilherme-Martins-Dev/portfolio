@@ -257,14 +257,28 @@
   background: radial-gradient(120% 100% at 62% 45%, transparent 55%, rgb(0 0 0 / 0.55));
 }
 
+/* Preso à coluna do texto (max-w-6xl, 32rem à esquerda do meio), não à janela: em tela larga a coluna começa mais para dentro. */
 @media (min-width: 768px) {
   .scene-shade {
-    background: linear-gradient(90deg, var(--background) 8%, color-mix(in srgb, var(--background) 70%, transparent) 30%, transparent 52%);
+    /* No tablet a coluna do texto passa do meio da janela. */
+    --solido: 40%;
+    background: linear-gradient(
+      90deg,
+      var(--background) 0,
+      color-mix(in srgb, var(--background) 92%, transparent) var(--solido),
+      transparent calc(var(--solido) + 18rem)
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .scene-shade {
+      --solido: max(8%, calc(50% - 16rem));
+    }
   }
 
   [data-theme="dark"] .scene-shade {
     background:
-      linear-gradient(90deg, rgb(3 6 15 / 0.92) 8%, rgb(3 6 15 / 0.65) 30%, transparent 52%),
+      linear-gradient(90deg, rgb(3 6 15 / 0.94) 0, rgb(3 6 15 / 0.86) var(--solido), transparent calc(var(--solido) + 18rem)),
       radial-gradient(120% 100% at 62% 45%, transparent 55%, rgb(0 0 0 / 0.55));
   }
 }
