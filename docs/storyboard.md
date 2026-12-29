@@ -25,7 +25,7 @@ Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (
 - A partir de 1280 px há um indicador lateral com um link por seção.
 - Fora da Home a cena some e para de desenhar; quem começa por outra página só baixa o 3D ao entrar na Home.
 - **Movimento reduzido:** sem entrada animada, mergulho nem parallax; a câmera salta de capítulo em capítulo.
-- **Celular (< 768 px):** sem 3D. Uma imagem da mesa aparece no Hero, abaixo dos botões, e rola com a página.
+- **Celular (< 768 px):** sem 3D. Uma imagem da mesa, com o conteúdo das telas em cada idioma, aparece no Hero, abaixo dos botões, e rola com a página.
 - **Sem WebGL, ou WebGL sem placa de vídeo:** imagem estática da mesa (`public/scene/`, gerada por `scripts/render-poster.mjs`).
 - **Orçamento:** modelos somam no máximo 1,5 MB (hoje 544 KB) e chegam depois da cena básica.
 

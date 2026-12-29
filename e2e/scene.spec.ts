@@ -187,8 +187,15 @@ test("no celular não há canvas nem pedido do 3D: a mesa é uma imagem no Hero"
     if (!/\.js(\?|$)/.test(response.url())) return;
     if ((await response.text().catch(() => "")).includes("WebGLRenderer")) three += 1;
   });
-  await page.goto("/pt");
-  await expect(page.locator("section#hero img:visible")).toHaveCount(1);
+  // As telas da imagem têm texto: cada idioma usa a sua.
+  for (const locale of ["en", "pt"]) {
+    await page.goto(`/${locale}`);
+    const image = page.locator("section#hero img:visible");
+    await expect(image).toHaveCount(1);
+    await expect(image).toHaveAttribute("src", new RegExp(`/mesa-${locale}-`));
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveJSProperty("naturalWidth", 800);
+  }
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(3000);
   expect(three).toBe(0);

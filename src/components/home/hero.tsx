@@ -3,10 +3,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { profile } from "@/content";
 import { getHeroContact } from "@/lib/home-data";
 
-/** A mesa da cena 3D como imagem (`scripts/render-poster.mjs`); a do tema escondido não é baixada. */
+/**
+ * A mesa da cena 3D como imagem (`scripts/render-poster.mjs`), uma por idioma porque as telas têm
+ * texto; a do tema escondido não é baixada.
+ */
 const deskImages = [
-  { src: "/scene/mesa-claro.webp", className: "dark:hidden" },
-  { src: "/scene/mesa-escuro.webp", className: "hidden dark:block" },
+  { theme: "claro", className: "dark:hidden" },
+  { theme: "escuro", className: "hidden dark:block" },
 ];
 
 const secondaryClass =
@@ -50,9 +53,9 @@ export function Hero() {
       </div>
 
       <div className="md:hidden">
-        {deskImages.map(({ src, className }) => (
+        {deskImages.map(({ theme, className }) => (
           // eslint-disable-next-line @next/next/no-img-element -- já está no tamanho e no formato finais
-          <img key={src} src={src} alt="" width={800} height={740} loading="lazy" className={`mx-auto h-auto w-full max-w-md ${className}`} />
+          <img key={theme} src={`/scene/mesa-${locale}-${theme}.webp`} alt="" width={800} height={740} loading="lazy" className={`mx-auto h-auto w-full max-w-md ${className}`} />
         ))}
       </div>
 
