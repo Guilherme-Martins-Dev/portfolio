@@ -47,9 +47,9 @@ export function createMonitor(keep: Keep) {
       display.color.set(palette.dark ? "#070d1f" : "#101a38");
     },
 
-    setLook(tint: THREE.Color, glow: number, opacity: number) {
-      for (const material of [body, display]) material.opacity = opacity;
-      screen.opacity = (0.85 + 0.15 * glow) * opacity;
+    /** `power`: 0 = tela apagada, 1 = acesa. */
+    setLook(glow: number, power: number) {
+      screen.opacity = (0.85 + 0.15 * glow) * power;
     },
   };
 }

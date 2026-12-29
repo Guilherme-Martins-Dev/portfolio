@@ -60,17 +60,24 @@ function place(source: THREE.Object3D, spec: ModelSpec) {
   return group;
 }
 
-/** Pede os modelos para a largura de janela dada. Devolve o cancelamento. */
-export function loadModels(width: number, onLoad: (id: ModelId, object: THREE.Object3D) => void, load: ModelLoader = loadGltf) {
+/** Pede os modelos para a largura de janela dada. `onSettled`: todos chegaram ou falharam. Devolve o cancelamento. */
+export function loadModels(
+  width: number,
+  onLoad: (id: ModelId, object: THREE.Object3D) => void,
+  onSettled: () => void,
+  load: ModelLoader = loadGltf,
+) {
   let cancelled = false;
-  if (width >= MOBILE_BREAKPOINT) {
-    for (const spec of MODELS) {
-      load(spec.url).then(
-        ({ scene }) => (cancelled ? disposeModel(scene) : onLoad(spec.id, place(scene, spec))),
-        () => undefined, // Sem o arquivo, fica a cena em código.
-      );
-    }
-  }
+  const wanted = width >= MOBILE_BREAKPOINT ? MODELS : [];
+  const pending = wanted.map((spec) =>
+    load(spec.url).then(
+      ({ scene }) => (cancelled ? disposeModel(scene) : onLoad(spec.id, place(scene, spec))),
+      () => undefined, // Sem o arquivo, fica a cena em código.
+    ),
+  );
+  void Promise.all(pending).then(() => {
+    if (!cancelled) onSettled();
+  });
   return () => {
     cancelled = true;
   };

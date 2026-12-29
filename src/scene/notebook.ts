@@ -119,11 +119,11 @@ export function createNotebook(keep: Keep) {
       display.color.set(palette.dark ? "#070d1f" : "#101a38");
     },
 
-    setLook(tint: THREE.Color, glow: number, opacity: number) {
+    /** `power`: 0 = tela apagada, 1 = acesa. */
+    setLook(tint: THREE.Color, glow: number, power: number) {
       outline.color.copy(tint);
-      outline.opacity = (0.08 + 0.18 * glow) * opacity;
-      for (const material of [body, keys, desk, display]) material.opacity = opacity;
-      screen.opacity = (0.85 + 0.15 * glow) * opacity;
+      outline.opacity = 0.08 + 0.18 * glow;
+      screen.opacity = (0.85 + 0.15 * glow) * power;
     },
   };
 }

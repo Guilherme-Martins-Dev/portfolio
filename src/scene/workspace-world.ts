@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import type { WorldState } from "./chapters/chapters";
+import type { IntroState } from "./intro";
 import { createMonitor } from "./monitor";
 import { createNotebook, roundedSlab } from "./notebook";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
@@ -31,8 +32,8 @@ export type Palette = {
 };
 
 export type FrameInput = WorldState & {
-  /** Entrada das placas ao montar, 0 → 1 (já suavizada). */
-  enter: number;
+  /** Fases da entrada ao montar: tampa, luzes e placas. */
+  intro: IntroState;
   /** Cursor normalizado, -1 a 1 (já suavizado). */
   pointerX: number;
   pointerY: number;
@@ -133,6 +134,9 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     if (stage && palette) stage.environmentIntensity = palette.dark ? 0.35 : 0.4;
   };
   let disposed = false;
+  // Intensidades do tema, antes de a entrada acender as luzes.
+  let lampPower = 0;
+  let screensPower = 0;
 
   return {
     root,
@@ -191,7 +195,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     },
 
     /** Mesa, luminária e planta (nada no celular). Devolve o cancelamento do que ainda não chegou. */
-    loadModels(width: number, onReady: () => void, load?: ModelLoader) {
+    loadModels(width: number, onReady: () => void, onSettled: () => void, load?: ModelLoader) {
       return loadModels(
         width,
         (id, object) => {
@@ -202,6 +206,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
           if (id === "desk") notebook.deskTop.visible = false;
           onReady();
         },
+        onSettled,
         load,
       );
     },
@@ -215,31 +220,38 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       ambient.intensity = next.dark ? 0.22 : 0.3;
       key.intensity = next.dark ? 0.55 : 2.1;
       key.color.set(next.dark ? "#b9c8ff" : "#fff6ea");
-      lamp.intensity = next.dark ? 14 : 7;
+      lampPower = next.dark ? 14 : 7;
       rimCyan.intensity = next.dark ? 0.9 : 0.5;
       rimPurple.intensity = next.dark ? 0.9 : 0.5;
-      screens.intensity = next.dark ? 3 : 1;
+      screensPower = next.dark ? 3 : 1;
       reflect();
       for (const { face } of slots) face.color.copy(next.ink);
     },
 
     update(input: FrameInput) {
-      const spread = input.spread * input.enter;
-      for (const { panel, group } of slots) group.position.set(...lerpVec3(panel.stack, panel.home, spread));
+      const { intro } = input;
+      slots.forEach(({ panel, group }, index) => {
+        const out = intro.tile(index, slots.length);
+        // Antes de sair, a placa não existe: a pilha apareceria atrás da tampa ainda fechada.
+        group.visible = out > 0;
+        group.position.set(...lerpVec3(panel.stack, panel.home, input.spread * out));
+      });
+      lamp.intensity = lampPower * intro.power;
+      screens.intensity = screensPower * intro.power;
 
       root.rotation.y = input.turn + input.pointerX * 0.12;
       root.rotation.x = ROOT_TILT + input.pointerY * 0.04;
-      notebook.setLid(input.lid * input.enter);
+      notebook.setLid(input.lid * intro.lid);
 
       if (!palette) return;
       tint.copy(palette.cyan).lerp(palette.purple, input.hue);
       edge.color.copy(tint);
-      edge.opacity = (palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow) * input.enter;
-      notebook.setLook(tint, input.glow, input.enter);
-      monitor.setLook(tint, input.glow, input.enter);
-      shadows.setOpacity((palette.dark ? 0.6 : 0.42) * input.enter);
-      block.opacity = Math.min(1, palette.glassOpacity + 0.3) * input.enter;
-      for (const { face } of slots) face.opacity = (0.7 + 0.25 * input.glow) * input.enter;
+      edge.opacity = palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow;
+      notebook.setLook(tint, input.glow, intro.power);
+      monitor.setLook(input.glow, intro.power);
+      shadows.setOpacity(palette.dark ? 0.6 : 0.42);
+      block.opacity = Math.min(1, palette.glassOpacity + 0.3);
+      for (const { face } of slots) face.opacity = 0.7 + 0.25 * input.glow;
     },
 
     dispose() {

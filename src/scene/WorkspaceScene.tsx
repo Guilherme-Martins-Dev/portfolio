@@ -7,7 +7,8 @@ import * as THREE from "three";
 import { technologies } from "@/content/technologies";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
 import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from "./chapters/chapters";
-import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introState } from "./intro";
+import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
 import { createQualityGovernor } from "./quality";
 import { screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
@@ -24,6 +25,8 @@ declare global {
     __sceneDpr?: number;
     /** Capítulo em que a câmera está agora (índice fracionário entre as seções visíveis). */
     __sceneChapter?: number;
+    /** Posição Z da câmera; os testes conferem que a entrada só se aproxima. */
+    __sceneCameraZ?: number;
     /** Só nos testes: monta a cena mesmo sem placa de vídeo e não desiste dela. */
     __forceScene?: boolean;
   }
@@ -58,10 +61,10 @@ function setPresence(canvas: HTMLCanvasElement, presence: number) {
   canvas.style.opacity = presence.toFixed(3);
 }
 
-function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number) {
+function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: CameraPose, t: number, dolly: number) {
   const [px, py, pz] = lerpVec3(from.position, to.position, t);
   const [tx, ty, tz] = lerpVec3(from.target, to.target, t);
-  camera.position.set(px, py, pz);
+  camera.position.set(px, py, pz + dolly);
   camera.fov = lerp(from.fov, to.fov, t);
   camera.updateProjectionMatrix();
   camera.lookAt(tx, ty, tz);
@@ -76,7 +79,9 @@ function applyCamera(camera: THREE.PerspectiveCamera, from: CameraPose, to: Came
 export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: string }) {
   const { camera, gl, scene, invalidate, size, viewport, setDpr } = useThree();
   const smooth = useRef(sceneScroll.get());
-  const intro = useRef(0);
+  /** Entrada: espera os modelos (`waiting`), depois corre o relógio inteiro (`full`) ou só o esmaecer (`fade`). */
+  const intro = useRef<{ mode: "waiting" | "full" | "fade"; clock: number }>({ mode: "waiting", clock: 0 });
+  const modelsReady = useRef(false);
   /** Presença da cena na página: 1 na Home, 0 fora dela (no celular, só no Hero). */
   const fade = useRef(0);
   // O quadro anterior assentou: o próximo vem depois de uma pausa.
@@ -108,7 +113,19 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(() => invalidate(), [locale, invalidate]);
   // Modelos 3D: só fora do celular, depois da cena básica.
   const desktop = size.width >= MOBILE_BREAKPOINT;
-  useEffect(() => world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate), [world, desktop, invalidate]);
+  useEffect(() => {
+    // A entrada só começa com a mesa pronta; modelo lento ou perdido não a segura além do teto.
+    const begin = () => {
+      modelsReady.current = true;
+      invalidate();
+    };
+    const timer = window.setTimeout(begin, INTRO_MAX_WAIT_MS);
+    const cancel = world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate, begin);
+    return () => {
+      window.clearTimeout(timer);
+      cancel();
+    };
+  }, [world, desktop, invalidate]);
   useEffect(() => {
     world.setCompact(!desktop);
     invalidate();
@@ -185,7 +202,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     if (fade.current === 0) smooth.current = target;
     const step = reducedMotion ? 1 : dt / FADE_SECONDS;
     fade.current = visible ? Math.min(1, fade.current + step) : Math.max(0, fade.current - step);
-    if (fade.current === 0) {
+    if (fade.current === 0 && !visible) {
       setPresence(gl.domElement, 0);
       idle.current = true;
       return;
@@ -197,10 +214,18 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     if (settled) smooth.current = target;
     if (fade.current !== (visible ? 1 : 0)) settled = false;
 
-    // Entrada: ~1,3 s até assentar; depois, sem scroll nem cursor, a cena para de desenhar.
-    intro.current = reducedMotion ? 1 : damp(intro.current, 1, 4, dt);
-    if (1 - intro.current < 0.005) intro.current = 1;
-    else settled = false;
+    // Entrada: enquanto espera, a cena é preparada invisível e não pede quadros.
+    const entry = intro.current;
+    if (entry.mode === "waiting") {
+      smooth.current = target;
+      if (modelsReady.current) entry.mode = target > 0 || !visible ? "fade" : "full";
+      else settled = true;
+    } else if (entry.clock < 1) {
+      entry.clock = Math.min(1, entry.clock + dt / (entry.mode === "full" ? INTRO_SECONDS : INTRO_FADE_SECONDS));
+    }
+    if (reducedMotion && entry.mode !== "waiting") entry.clock = 1;
+    if (entry.mode !== "waiting" && entry.clock < 1) settled = false;
+    const enter = entry.mode === "fade" ? fadeState(entry.clock) : introState(entry.clock);
 
     const p = pointer.current;
     p.x = damp(p.x, p.tx, 4, dt);
@@ -210,7 +235,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     window.__sceneChapter = smooth.current;
     const active = activeChapters(sceneScroll.chapters());
     const { a, b, t } = segmentState(smooth.current, active.length);
-    applyCamera(camera as THREE.PerspectiveCamera, poseFor(active[a], size.width, size.height), poseFor(active[b], size.width, size.height), t);
+    applyCamera(camera as THREE.PerspectiveCamera, poseFor(active[a], size.width, size.height), poseFor(active[b], size.width, size.height), t, enter.dolly);
+    window.__sceneCameraZ = camera.position.z;
     const { id } = active[t < 0.5 ? a : b];
     const key = `${locale}:${id}`;
     if (key !== shown.current) {
@@ -218,10 +244,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       world.showScreens(screenFor(id, locale), getComputedStyle(document.body).fontFamily || "sans-serif");
     }
     const state = lerpWorld(active[a].world, active[b].world, t);
-    setPresence(gl.domElement, state.presence * fade.current);
+    setPresence(gl.domElement, state.presence * fade.current * enter.opacity);
     world.update({
       ...state,
-      enter: smootherstep(intro.current),
+      intro: enter,
       pointerX: p.x,
       pointerY: p.y,
     });

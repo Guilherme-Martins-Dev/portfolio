@@ -162,3 +162,54 @@ test("quem começa por uma página interna só baixa o 3D ao entrar na Home, e a
   await page.waitForTimeout(500);
   expect(await frames(page)).toBe(before);
 });
+
+/** Opacidade do canvas e Z da câmera a cada quadro do navegador, desde antes de a cena existir. */
+const recordEntry = (page: Page) =>
+  page.addInitScript(() => {
+    const samples: { opacity: number; z: number }[] = [];
+    (window as unknown as { __entry: typeof samples }).__entry = samples;
+    const sample = () => {
+      const canvas = document.querySelector("canvas");
+      if (canvas && window.__sceneCameraZ !== undefined) samples.push({ opacity: Number(canvas.style.opacity), z: window.__sceneCameraZ });
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+
+const entrySamples = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __entry: { opacity: number; z: number }[] }).__entry);
+
+for (const slowModel of [false, true]) {
+  test(`na entrada a mesa só aparece e a câmera só se aproxima${slowModel ? ", mesmo com um modelo atrasado" : ""}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    if (slowModel) {
+      await page.route("**/models/lamp.glb", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await route.continue();
+      });
+    }
+    await recordEntry(page);
+    await page.goto("/pt");
+    await sceneReady(page);
+    await parkedFrames(page);
+    const samples = await entrySamples(page);
+    for (let i = 1; i < samples.length; i++) {
+      expect(samples[i].opacity).toBeGreaterThanOrEqual(samples[i - 1].opacity - 0.001);
+      expect(samples[i].z).toBeLessThanOrEqual(samples[i - 1].z + 0.001);
+    }
+    expect(samples[0].opacity).toBeLessThan(0.2);
+    expect(samples.at(-1)!.opacity).toBe(1);
+    expect(samples[0].z - samples.at(-1)!.z).toBeCloseTo(1.4, 1);
+  });
+}
+
+test("quem abre em #contact vê só o esmaecer, sem a câmera se mexer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await recordEntry(page);
+  await page.goto("/pt#contact");
+  await sceneReady(page);
+  await parkedFrames(page);
+  const shown = (await entrySamples(page)).filter(({ opacity }) => opacity > 0);
+  expect(new Set(shown.map(({ z }) => z.toFixed(3))).size).toBe(1);
+  expect(shown.at(-1)!.opacity).toBe(1);
+});
