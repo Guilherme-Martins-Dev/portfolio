@@ -20,7 +20,7 @@ const linkClass =
  * hover/foco muda só a borda. Card sem nenhum link não reage ao hover: não há para onde ir. A stack
  * e os links ficam sempre no HTML, nunca só no hover.
  * No mergulho em Projetos (variante `dive`), o card em foco (`data-focused`, escrito pela rolagem)
- * ganha borda e brilho; os outros só um fundo mais leve. `data-slug` e `data-screen-*` são o que a
+ * ganha uma borda discreta (e brilho, só se tiver link); os outros, um fundo mais leve. `data-slug` e `data-screen-*` são o que a
  * tela do monitor lê para espelhar o card.
  * `headingLevel`: h4 na Home (dentro de "Projetos" > grupo), h2 na página /projetos.
  */
@@ -48,8 +48,8 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
         data-slug={project.slug}
         className={cn(
           "group/card flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground",
-          "dive:h-auto dive:not-data-focused:bg-card/60 data-focused:border-ring data-focused:shadow-[0_0_32px_-12px_var(--glow)]",
-          interactive && interactiveClass,
+          "dive:h-auto dive:not-data-focused:bg-card/60 data-focused:border-ring/60",
+          interactive && [interactiveClass, "data-focused:border-ring data-focused:shadow-[0_0_32px_-12px_var(--glow)]"],
         )}
       >
         <div

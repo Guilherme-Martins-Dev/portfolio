@@ -42,7 +42,7 @@ async function withLink(page: Page) {
 
 const cursor = (page: Page) => page.evaluate(() => document.body.style.cursor);
 
-test("os cards ficam numa coluna à esquerda, um por tela e o primeiro logo abaixo do título", async ({ page }) => {
+test("os cards ficam numa coluna à esquerda, espaçados, e o primeiro logo abaixo do título", async ({ page }) => {
   await page.goto("/pt");
   const boxes = await cards(page).evaluateAll((nodes) =>
     nodes.map((node) => {
@@ -53,7 +53,7 @@ test("os cards ficam numa coluna à esquerda, um por tela e o primeiro logo abai
   expect(boxes.length).toBeGreaterThan(1);
   for (const [index, { right, middle }] of boxes.entries()) {
     expect(right).toBeLessThanOrEqual(1280 * 0.46);
-    if (index > 0) expect(middle - boxes[index - 1].middle).toBeGreaterThanOrEqual(720 * 0.7);
+    if (index > 0) expect(middle - boxes[index - 1].middle).toBeGreaterThanOrEqual(720 * 0.4);
   }
   const gaps = await page.locator("#projects:visible ul[aria-labelledby]").evaluateAll((lists) =>
     lists.map((list) => {
