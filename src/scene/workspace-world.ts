@@ -6,6 +6,7 @@ import type { IntroState } from "./intro";
 import { createMonitor } from "./monitor";
 import { createNotebook, roundedSlab } from "./notebook";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
+import { notebookPresence } from "./dive";
 import { lerp, lerpVec3 } from "./progress";
 import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { Screens } from "./screen-content";
@@ -292,10 +293,12 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       edge.opacity = palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow;
       edgeAside.color.copy(tint);
       edgeAside.opacity = edge.opacity * aside;
-      notebook.setLook(tint, input.glow, intro.power);
+      const laptop = notebookPresence(input.focus);
+      notebook.setLook(tint, input.glow, intro.power, laptop);
       monitor.setLook(input.glow, intro.power, input.monitorLook.opacity);
       monitor.setReveal(input.monitorLook.reveal);
-      shadows.setOpacity(palette.dark ? 0.6 : 0.42);
+      const shade = palette.dark ? 0.6 : 0.42;
+      shadows.setOpacity((index) => (index === 0 ? shade * laptop : shade));
       block.opacity = Math.min(1, palette.glassOpacity + 0.3);
       blockAside.opacity = block.opacity * aside;
       // A placa do projeto some e volta junto com a tela, na troca de projeto.

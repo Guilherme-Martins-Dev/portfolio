@@ -42,7 +42,7 @@ export function divePose(width: number, height: number): CameraPose {
   return { position: add(target, normal, distance), target, fov: FOV };
 }
 
-/** O notebook fecha: aberto, a tela dele ficaria gigante atrás dos cards. */
+/** O notebook fecha e some: aberto ou fechado, ele ficaria gigante atrás dos cards. */
 const DIVE_WORLD: Partial<WorldState> = { presence: 1, turn: 0, spread: 1, glow: 0.9, lid: 0, focus: 1 };
 
 const diveWorld = (chapter: SceneChapter): WorldState =>
@@ -60,6 +60,9 @@ export function diveLerpWorld(a: SceneChapter, b: SceneChapter, t: number): Worl
   else if (a.id === DIVE_CHAPTER) world.lid = lerp(from.lid, to.lid, clamp01((t - 0.4) / 0.6));
   return world;
 }
+
+/** Quanto do notebook ainda aparece: some enquanto a tampa fecha, antes de virar uma placa atrás do card. */
+export const notebookPresence = (focus: number) => 1 - clamp01((focus - 0.25) / 0.25);
 
 /** Troca de projeto na tela: o atual some em 90 ms e uma linha revela o novo em 210 ms. */
 const SWAP_SECONDS = 0.3;
