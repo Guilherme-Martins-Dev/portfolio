@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { routing } from "@/i18n/routing";
+import { MOBILE_BREAKPOINT } from "./chapters/chapters";
 import { SceneFallback } from "./SceneFallback";
 
 // Three.js só entra neste chunk, carregado no cliente depois do primeiro desenho: nunca no
@@ -12,6 +13,14 @@ import { SceneFallback } from "./SceneFallback";
 const SceneCanvas = dynamic(() => import("./Canvas"), { ssr: false });
 
 const homePaths = new Set(routing.locales.map((locale) => `/${locale}`));
+
+const wideQuery = () => window.matchMedia(`(min-width: ${MOBILE_BREAKPOINT}px)`);
+const isWide = () => wideQuery().matches;
+function subscribeWide(listener: () => void) {
+  const query = wideQuery();
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
 
 /** WebGL emulado no processador: a cena existiria, mas a página travaria. */
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|basic render/i;
@@ -59,7 +68,9 @@ function leaveDive() {
  * Camada fixa atrás do conteúdo, montada uma vez no layout. Sempre mostra o fundo 2D (gradiente
  * com os tokens da marca): é o fallback sem WebGL e também o placeholder enquanto a cena carrega,
  * então a página nunca fica vazia nem muda de tamanho. O canvas é decorativo (`aria-hidden`). A cena
- * é da Home: quem começa por outra página só baixa o 3D ao entrar nela; depois o canvas fica.
+ * é da Home: quem começa por outra página só baixa o 3D ao entrar nela; depois o canvas fica. No
+ * celular não há 3D: o Hero traz uma imagem da mesa. Alargar a janela carrega a cena; encolher só a
+ * esconde.
  */
 export function SceneLayer() {
   const [ready, setReady] = useState(false);
@@ -67,8 +78,10 @@ export function SceneLayer() {
   const pathname = usePathname();
   const isHome = homePaths.has(pathname.replace(/\/$/, ""));
 
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
+
   useEffect(() => {
-    if (!isHome) return;
+    if (!isHome || !wide) return;
     // A detecção é imediata, para o layout de Projetos se decidir antes de ser visto; o resto espera a
     // página ficar ociosa.
     const supported = hasWebGL();
@@ -80,7 +93,7 @@ export function SceneLayer() {
     }
     const id = window.setTimeout(start, 300);
     return () => window.clearTimeout(id);
-  }, [isHome]);
+  }, [isHome, wide]);
 
   const lose = useCallback(() => {
     leaveDive();

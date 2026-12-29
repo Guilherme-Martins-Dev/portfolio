@@ -179,3 +179,24 @@ test("quem abre em #contact vê só o esmaecer, sem a câmera se mexer", async (
   expect(new Set(shown.map(({ z }) => z.toFixed(3))).size).toBe(1);
   expect(shown.at(-1)!.opacity).toBe(1);
 });
+
+test("no celular não há canvas nem pedido do 3D: a mesa é uma imagem no Hero", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let three = 0;
+  page.on("response", async (response) => {
+    if (!/\.js(\?|$)/.test(response.url())) return;
+    if ((await response.text().catch(() => "")).includes("WebGLRenderer")) three += 1;
+  });
+  await page.goto("/pt");
+  await expect(page.locator("section#hero img:visible")).toHaveCount(1);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(3000);
+  expect(three).toBe(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
+
+  // Alargar a janela carrega a cena; encolher de novo só a esconde.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await sceneReady(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.locator("canvas").evaluate((canvas) => Number(canvas.style.opacity)), { timeout: 10_000 }).toBe(0);
+});

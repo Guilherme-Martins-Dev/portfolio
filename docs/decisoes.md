@@ -15,6 +15,7 @@ Cada decisão traz a origem (**PDF**, o planejamento original, ou **Pesquisa**, 
 | D07 | Cada projeto principal tem página própria de estudo de caso | PDF + Pesquisa | Recrutadores preferem de 3 a 5 projetos aprofundados a muitos rasos ([02-conteudo](pesquisa/02-conteudo.md)) |
 | D08 | Regra do conteúdo: só fatos reais; campo vazio não aparece | Pesquisa | Padrão já validado em um portfólio Next.js feito para cliente |
 | D26 | Seção ou página sem conteúdo some da Home, do menu, do rodapé, do indicador lateral, da cena e do sitemap, e a página responde 404; volta sozinha com o primeiro item cadastrado (29/12/2026) | Auditoria de qualidade | A D08 prevalece sobre os seis `id` fixos do briefing: um aviso de "em preparação" não informa nada a quem visita. A regra fica só em `src/lib/visibility.ts` |
+| D27 | Abaixo de 768 px a mesa é uma imagem no Hero, sem canvas e sem baixar o 3D (29/12/2026). **Aguarda o ok do Guilherme:** contraria a §7 do desenho de 04/12, que previa a cena simples no celular. O commit é isolado, para poder sair sem conflito | Auditoria de qualidade | Montar o 3D travava a página por cerca de 1,8 s num celular médio, e a cena atrás do texto foi lida como ilegível |
 
 ## Identidade
 

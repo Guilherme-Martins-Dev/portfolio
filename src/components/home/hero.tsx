@@ -3,11 +3,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { profile } from "@/content";
 import { getHeroContact } from "@/lib/home-data";
 
+/** A mesa da cena 3D como imagem (`scripts/render-poster.mjs`); a do tema escondido não é baixada. */
+const deskImages = [
+  { src: "/scene/mesa-claro.webp", className: "dark:hidden" },
+  { src: "/scene/mesa-escuro.webp", className: "hidden dark:block" },
+];
+
 const secondaryClass =
   "rounded-md border border-border bg-background px-5 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
 
 /**
  * Hero da Home: nome (h1 renderizado no servidor, é o LCP), posicionamento e CTAs.
+ * No celular, a mesa é uma imagem abaixo dos botões, que rola com a página: o 3D não é baixado.
  * No computador, um espaço reservado segura a coluna da direita, onde a cena 3D aparece atrás.
  */
 export function Hero() {
@@ -40,6 +47,13 @@ export function Hero() {
             </a>
           )}
         </div>
+      </div>
+
+      <div className="md:hidden">
+        {deskImages.map(({ src, className }) => (
+          // eslint-disable-next-line @next/next/no-img-element -- já está no tamanho e no formato finais
+          <img key={src} src={src} alt="" width={800} height={740} loading="lazy" className={`mx-auto h-auto w-full max-w-md ${className}`} />
+        ))}
       </div>
 
       {/* TODO(guilherme): colocar aqui a foto profissional quando a #4 entregar (D13). */}

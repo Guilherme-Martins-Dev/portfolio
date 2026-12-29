@@ -10,9 +10,6 @@ import { projectFocus } from "./project-focus";
 import type { ScreenButton } from "./project-screen";
 import { sceneScroll } from "./scroll-store";
 
-/** No celular a cena é só do Hero: some depois desta fração da janela, antes de o texto passar sobre ela. */
-const MOBILE_VISIBLE = 0.1;
-
 type Card = { element: HTMLElement; center: number };
 type Sections = { ids: string[]; stops: number[]; cards: Card[] };
 
@@ -83,7 +80,8 @@ export function useScrollProgress(reducedMotion: boolean, route: string) {
         return;
       }
       const value = chapterValue(sections.stops, window.scrollY, window.innerHeight);
-      const show = window.innerWidth >= MOBILE_BREAKPOINT || window.scrollY < window.innerHeight * MOBILE_VISIBLE;
+      // Janela encolhida até o tamanho de celular: o canvas já montado fica escondido.
+      const show = window.innerWidth >= MOBILE_BREAKPOINT;
       sceneScroll.set(reducedMotion ? Math.round(value) : value, sections.ids, show);
       publishFocus(sections.cards, diveActive(window.innerWidth, reducedMotion));
     };
