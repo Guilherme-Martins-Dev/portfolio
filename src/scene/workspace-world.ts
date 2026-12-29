@@ -3,7 +3,8 @@ import * as THREE from "three";
 import type { Vec3, WorldState } from "./chapters/chapters";
 import type { IntroState } from "./intro";
 import { createMonitor } from "./monitor";
-import { createNotebook, roundedSlab } from "./notebook";
+import { createNotebook, legendTexture, roundedSlab } from "./notebook";
+import { createStation } from "./station";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
 import { notebookPresence } from "./dive";
 import { damp, lerp, lerpVec3 } from "./progress";
@@ -14,13 +15,13 @@ import { editorTexture, panelTexture, PROJECT_WIDTH, projectTexture, toTexture }
 import { createCastShadow, createShadows } from "./shadow";
 import { createStudio } from "./studio";
 import { labelTexture, logoTexture } from "./textures";
-import { DESK, DOCK, MONITOR, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
+import { DESK, DOCK, KEYBOARD, MONITOR, MOUSE, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
 
 /**
  * O mundo 3D do Digital Workspace, fora do React: dono de todas as geometrias, materiais e
  * texturas, e o único lugar que muta objetos Three.js. O componente só chama `update` no
  * useFrame e `dispose` ao desmontar. Três camadas, uma por direção do documento de P06:
- * - Digital Workspace: mesa, notebook (`notebook.ts`), monitor (`monitor.ts`), luz e sombra;
+ * - Digital Workspace: mesa, notebook no suporte (`notebook.ts`), teclado, mouse e cabos (`station.ts`), monitor (`monitor.ts`), luz e sombra;
  * - Tech Ecosystem: placas 3D grossas, chanfradas, com o logo oficial (ou o nome) de cada tecnologia;
  * - Interactive Tech Interface: a tampa e as placas respondem ao scroll.
  */
@@ -70,6 +71,7 @@ type Slot = {
 const TILE_IN = 0.22;
 const TILE_OUT = 0.16;
 const CACHE_SIZE = 4;
+const COMPACT_SCALE = 1.25;
 const MONITOR_ASPECT = (MONITOR.width - 0.12) / (MONITOR.height - 0.12);
 
 export type WorkspaceWorld = ReturnType<typeof createWorkspaceWorld>;
@@ -145,14 +147,18 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   const notebook = createNotebook(keep);
   notebook.group.position.x = NOTEBOOK.x;
   notebook.group.rotation.y = NOTEBOOK.yaw;
+  const station = createStation(keep, notebook.materials);
   const monitor = createMonitor(keep);
+  // Manchas de contato: as três primeiras somem junto com a estação.
   const shadows = createShadows(keep, [
-    { x: NOTEBOOK.x, y: DESK.y, z: NOTEBOOK.depth / 2, width: NOTEBOOK.width * 1.35, depth: NOTEBOOK.depth * 1.35 },
+    { x: NOTEBOOK.x, y: DESK.y, z: NOTEBOOK.hingeZ + NOTEBOOK.depth / 2, width: NOTEBOOK.width * 1.15, depth: NOTEBOOK.depth * 1.2 },
+    { x: KEYBOARD.x, y: DESK.y, z: KEYBOARD.z, width: KEYBOARD.width * 1.25, depth: KEYBOARD.depth * 1.6 },
+    { x: MOUSE.x, y: DESK.y, z: MOUSE.z, width: MOUSE.width * 1.8, depth: MOUSE.depth * 1.5 },
     { x: MONITOR.position[0], y: DESK.y, z: MONITOR.position[2], width: 1.7, depth: 1.1 },
     { x: 3.1, y: DESK.y, z: -0.7, width: 0.9, depth: 0.9 },
-    { x: -3.3, y: DESK.y, z: 1.55, width: 0.8, depth: 0.8 },
+    { x: -3.4, y: DESK.y, z: 0.25, width: 0.8, depth: 0.8 },
   ]);
-  root.add(notebook.deskTop, notebook.group, monitor.group, shadows.group);
+  root.add(notebook.deskTop, notebook.group, station.group, monitor.group, shadows.group);
 
   // Sombra real das peças sobre a mesa; some se a máquina não acompanhar.
   const cast = createCastShadow(key, root);
@@ -172,6 +178,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     material.needsUpdate = true;
   };
   let disposed = false;
+  let isCompact = false;
   // Intensidades do tema, antes de a entrada acender as luzes.
   let lampPower = 0;
   let screensPower = 0;
@@ -199,7 +206,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     /** Escreve o conteúdo nas duas telas; a textura anterior é liberada na troca. */
     showScreens({ notebook: code, monitor: panel }: Screens, fontFamily: string) {
       if (disposed) return;
-      swapMap(notebook.screen, editorTexture(code, (NOTEBOOK.width - 0.26) / (NOTEBOOK.height - 0.26)));
+      swapMap(notebook.screen, editorTexture(code, NOTEBOOK.screenWidth / NOTEBOOK.screenHeight));
       swapMap(monitor.screen, panelTexture(panel, MONITOR_ASPECT, fontFamily));
       monitor.column.visible = false;
     },
@@ -274,6 +281,17 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
 
     /** Desenha as faces das placas: logos (assíncronos) e nomes. `onReady` pede um quadro. */
     loadFaces(fontFamily: string, onReady: () => void) {
+      // Legendas das teclas: detalhe fino, desenhado quando a página estiver ociosa.
+      const legends = () => {
+        if (disposed || notebook.materials.legends.map) return;
+        notebook.materials.legends.map = keep(legendTexture());
+        notebook.materials.legends.visible = true;
+        notebook.materials.legends.needsUpdate = true;
+        onReady();
+      };
+      // O Safari não tem `requestIdleCallback`.
+      if (window.requestIdleCallback) window.requestIdleCallback(legends, { timeout: 2000 });
+      else window.setTimeout(legends, 500);
       const attachTo = (material: THREE.MeshBasicMaterial) => (texture: THREE.Texture) => {
         if (disposed) return texture.dispose();
         material.map = keep(texture);
@@ -288,10 +306,14 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       }
     },
 
-    /** No celular: só o notebook, centrado, sobre o tampo em código. */
+    /** No celular: só o notebook no suporte, centrado e maior, sobre o tampo em código. */
     setCompact(compact: boolean) {
-      notebook.group.position.x = compact ? 0 : NOTEBOOK.x;
+      const scale = compact ? COMPACT_SCALE : 1;
+      notebook.group.position.set(compact ? 0 : NOTEBOOK.x, DESK.y * (1 - scale), 0);
       notebook.group.rotation.y = compact ? 0 : NOTEBOOK.yaw;
+      notebook.group.scale.setScalar(scale);
+      isCompact = compact;
+      station.group.visible = !compact;
       monitor.group.visible = !compact;
       shadows.group.visible = !compact;
       cast.refresh();
@@ -388,12 +410,14 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       edgeAside.opacity = edge.opacity * aside;
       const laptop = notebookPresence(input.focus);
       notebook.setLook(input.glow, intro.power, laptop);
+      station.group.visible = laptop > 0 && !isCompact;
       monitor.setLook(input.glow, intro.power);
       // Com a sombra real, as manchas são só o contato com a mesa.
       const shade = (palette.dark ? 0.6 : 0.42) * (cast.active() ? 0.5 : 1);
-      shadows.setOpacity((index) => (index === 0 ? shade * laptop : shade));
+      shadows.setOpacity((index) => (index < 3 ? shade * laptop : shade));
       cast.update(`${(input.lid * intro.lid).toFixed(3)}:${laptop > 0.5}`);
       notebook.setCastShadow(laptop > 0.5);
+      station.setCastShadow(laptop > 0.5);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3);
       blockAside.opacity = block.opacity * aside;
       for (const { face, lit } of slots) face.opacity = (0.7 + 0.25 * input.glow) * (lit > 0 ? 1 : aside);

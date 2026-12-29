@@ -15,6 +15,8 @@ const PURPLE = "#c08cf0";
 const GREEN = "#8fe3a8";
 const MONO = "ui-monospace, 'Cascadia Code', Consolas, monospace";
 
+const EDITOR_LINES = 6;
+
 type Segment = readonly [text: string, color: string];
 
 function frame(aspect: number) {
@@ -58,7 +60,9 @@ export function editorTexture({ title, lines }: ScreenText, aspect: number) {
   const code: Segment[][] = [
     [[`// ${title}`, MUTED]],
     [["const ", PURPLE], ["stack", INK], [" = [", MUTED]],
-    ...lines.map((line): Segment[] => [["  ", INK], [`"${line}"`, GREEN], [",", MUTED]]),
+    // Tela pequena: poucas linhas, maiores; a lista inteira está no site.
+    ...lines.slice(0, EDITOR_LINES).map((line): Segment[] => [["  ", INK], [`"${line}"`, GREEN], [",", MUTED]]),
+    ...(lines.length > EDITOR_LINES ? [[["  // …", MUTED]] as Segment[]] : []),
     [["];", MUTED]],
     [["export default ", PURPLE], ["stack", CYAN], [";", MUTED]],
   ];

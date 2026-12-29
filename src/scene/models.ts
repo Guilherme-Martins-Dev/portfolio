@@ -29,7 +29,7 @@ export const MODELS: readonly ModelSpec[] = [
   // O tampo do modelo (no alto da caixa) coincide com a mesa em código que ele substitui.
   { id: "desk", url: "/models/desk.glb", position: [0, DESK.y - DESK_HEIGHT, DESK.z], height: DESK_HEIGHT, yaw: 0 },
   { id: "lamp", url: "/models/lamp.glb", position: [3.2, DESK.y, -0.75], height: 2.9, yaw: 1.2 },
-  { id: "plant", url: "/models/plant.glb", position: [-3.3, DESK.y, 1.55], height: 0.85, yaw: 0.4 },
+  { id: "plant", url: "/models/plant.glb", position: [-3.4, DESK.y, 0.25], height: 0.85, yaw: 0.4 },
 ];
 
 export type ModelSource = { scene: THREE.Object3D };
