@@ -20,7 +20,11 @@ async function scrollThrough(page: Page) {
 }
 
 test("indicadores: o número visível termina igual ao valor lido pelo leitor de tela", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/pt");
+  await page.waitForLoadState("networkidle");
+  // Antes de entrar na tela, o número já é o real: nunca um zero de espera.
+  expect((await visibleIndicators(page)).every((i) => i.shown === i.real)).toBe(true);
   await page.locator("#about").scrollIntoViewIfNeeded();
   await scrollThrough(page);
   await expect
