@@ -5,9 +5,6 @@ import { MENU_SECTIONS } from "../src/components/layout/sections";
 import { getVisibleSections } from "../src/lib/home-data";
 import en from "../src/messages/en.json";
 import pt from "../src/messages/pt.json";
-import { withoutScene } from "./without-scene";
-
-test.beforeEach(({ page }) => withoutScene(page));
 
 // Âncoras do menu principal: só as seções com conteúdo (D26), com o rótulo de cada idioma.
 const menuSections = (messages: typeof pt) =>

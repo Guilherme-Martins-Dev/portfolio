@@ -24,6 +24,8 @@ declare global {
     __sceneDpr?: number;
     /** Capítulo em que a câmera está agora (índice fracionário entre as seções visíveis). */
     __sceneChapter?: number;
+    /** Só nos testes: monta a cena mesmo sem placa de vídeo e não desiste dela. */
+    __forceScene?: boolean;
   }
 }
 
@@ -169,8 +171,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     const dt = frameDt(delta, idle.current);
 
     // O intervalo desde a parada não é custo de quadro.
-    const nextDpr = idle.current ? null : governor.observe(delta * 1000);
-    if (nextDpr !== null) {
+    const nextDpr = governor.observe(delta * 1000, idle.current);
+    if (nextDpr === "give-up") {
+      if (!window.__forceScene) onLost();
+    } else if (nextDpr !== null) {
       setDpr(nextDpr);
       window.__sceneDpr = nextDpr;
     }
@@ -222,7 +226,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       pointerY: p.y,
     });
 
-    idle.current = settled;
+    idle.current = settled || paused.current;
     if (!settled && !paused.current) invalidate();
   });
 

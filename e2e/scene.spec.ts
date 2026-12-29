@@ -4,20 +4,19 @@ import { getVisibleSections } from "../src/lib/home-data";
 
 // Cena 3D (fase 4): um único canvas persistente, decorativo, que só desenha quando algo muda.
 
-const hasWebGL = (page: Page) =>
-  page.evaluate(() => {
-    const probe = document.createElement("canvas");
-    return Boolean(probe.getContext("webgl2") ?? probe.getContext("webgl"));
-  });
+// Sem placa de vídeo (CI) a cena não seria montada: a flag força, para estes testes nunca pularem.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    window.__forceScene = true;
+  }),
+);
 
 const frames = (page: Page) => page.evaluate(() => window.__sceneFrames ?? 0);
 
-/** Espera a cena carregar (ela entra depois do primeiro desenho) e devolve se há canvas. */
+/** Espera a cena carregar (ela entra depois do primeiro desenho). */
 async function sceneReady(page: Page) {
-  if (!(await hasWebGL(page))) return false;
   await expect(page.locator("canvas")).toHaveCount(1, { timeout: 15_000 });
   await expect.poll(() => frames(page), { timeout: 10_000 }).toBeGreaterThan(0);
-  return true;
 }
 
 test("a camada da cena é decorativa e existe uma só", async ({ page }) => {
@@ -27,21 +26,6 @@ test("a camada da cena é decorativa e existe uma só", async ({ page }) => {
   await expect(layer).toHaveAttribute("aria-hidden", "true");
   // Nunca mais de um canvas, com ou sem WebGL.
   expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
-});
-
-test("sem WebGL, mostra a grade 2D das tecnologias e nenhum canvas", async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-      return /webgl/.test(type) ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
-    } as typeof original;
-  });
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/pt");
-  const fallback = page.locator("[data-scene-fallback]");
-  await expect(fallback).toBeVisible({ timeout: 10_000 });
-  expect(await fallback.locator(":scope > div").count()).toBeGreaterThan(0);
-  await expect(page.locator("canvas")).toHaveCount(0);
 });
 
 test("o LCP é o conteúdo, nunca o canvas", async ({ page }) => {
@@ -84,7 +68,7 @@ async function parkedFrames(page: Page): Promise<number> {
 test("parada, a cena não desenha; ao rolar, desenha e volta a parar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/pt");
-  if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+  await sceneReady(page);
 
   // Deixa a cena assentar e confere que nenhum frame novo é pedido.
   const parked = await parkedFrames(page);
@@ -100,7 +84,7 @@ test("parada, a cena não desenha; ao rolar, desenha e volta a parar", async ({ 
 test("o mesmo canvas sobrevive à navegação entre páginas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/pt");
-  if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+  await sceneReady(page);
 
   await page.locator("canvas").evaluate((canvas) => canvas.setAttribute("data-marca", "original"));
   await page.getByRole("contentinfo").getByRole("link", { name: "Sobre", exact: true }).click();
@@ -121,7 +105,7 @@ for (const viewport of [
   test(`em cada âncora a câmera descansa na pose da seção (${viewport.width}×${viewport.height})`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/pt");
-    if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+    await sceneReady(page);
     for (const [index, id] of getVisibleSections().entries()) {
       await page.evaluate((hash) => {
         window.location.hash = hash;
@@ -135,7 +119,7 @@ test("com movimento reduzido a cena salta de pose em pose, sem quadros intermedi
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/pt");
-  if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+  await sceneReady(page);
   const seen = await page.evaluate(async () => {
     const values = new Set<number>();
     const from = document.querySelector("section#about")!.getBoundingClientRect().top + window.scrollY - 64;
@@ -164,7 +148,7 @@ test("quem começa por uma página interna só baixa o 3D ao entrar na Home, e a
   await expect(page.locator("canvas")).toHaveCount(0);
 
   await page.getByRole("banner").getByRole("link", { name: "Guilherme Martins Bezerra" }).click();
-  if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+  await sceneReady(page);
   expect(three).toBeGreaterThan(0);
   const opacity = () => page.locator("canvas").evaluate((canvas) => Number(canvas.style.opacity));
   await expect.poll(opacity, { timeout: 10_000 }).toBe(1);

@@ -4,7 +4,7 @@ import { createQualityGovernor, DPR_STEPS } from "./quality";
 
 /** Alimenta `n` quadros de `ms` e devolve a última mudança de DPR (ou null). */
 function feed(governor: ReturnType<typeof createQualityGovernor>, ms: number, n: number) {
-  let last: number | null = null;
+  let last: number | "give-up" | null = null;
   for (let i = 0; i < n; i++) last = governor.observe(ms) ?? last;
   return last;
 }
@@ -38,10 +38,33 @@ describe("governador de qualidade", () => {
 
   it("ignora pausas (aba escondida, retomada depois de parar), que não são custo da cena", () => {
     const governor = createQualityGovernor(1.5);
-    expect(feed(governor, 500, 200)).toBeNull();
+    for (let i = 0; i < 200; i++) expect(governor.observe(5000, true)).toBeNull();
     expect(feed(governor, 0, 200)).toBeNull();
     expect(feed(governor, Number.NaN, 200)).toBeNull();
     expect(governor.dpr).toBe(1.5);
+  });
+
+  it("desiste depois de 4 quadros seguidos de 500 ms, fora os 5 primeiros", () => {
+    const governor = createQualityGovernor(1.5);
+    expect(feed(governor, 500, 5 + 3)).toBeNull();
+    expect(governor.observe(500)).toBe("give-up");
+  });
+
+  it("uma pausa de 5 s não faz desistir, nem quadros longos isolados", () => {
+    const governor = createQualityGovernor(1.5);
+    feed(governor, 10, 10);
+    expect(governor.observe(5000)).toBeNull();
+    expect(feed(governor, 10, 10)).toBeNull();
+    for (let i = 0; i < 5; i++) {
+      expect(feed(governor, 500, 3)).toBeNull();
+      expect(governor.observe(10)).toBeNull();
+    }
+  });
+
+  it("no menor DPR, desiste depois de duas janelas acima de 50 ms", () => {
+    const governor = createQualityGovernor(0.75);
+    expect(feed(governor, 60, 5 + 59)).toBeNull();
+    expect(governor.observe(60)).toBe("give-up");
   });
 
   it("sobe de volta só depois de várias janelas folgadas seguidas", () => {

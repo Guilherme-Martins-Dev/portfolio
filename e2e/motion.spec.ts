@@ -1,9 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { withoutScene } from "./without-scene";
-
-test.beforeEach(({ page }) => withoutScene(page));
-
 // Movimento reduzido e botão "Reduzir efeitos" (#19). Roda nos dois projetos: com e sem
 // prefers-reduced-motion emulado.
 
@@ -68,6 +64,10 @@ for (const reduceButton of [false, true]) {
       await page.reload();
       await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
     }
+
+    // O navegador descarta a rolagem por teclado antes de apresentar o primeiro quadro (acontece até
+    // numa página vazia, com a máquina ocupada): espera dois quadros antes de usar o teclado.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
     // Tab percorre o cabeçalho a partir do skip link, sem ficar preso.
     await page.keyboard.press("Tab");

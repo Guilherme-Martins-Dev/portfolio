@@ -22,7 +22,7 @@ Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (
 - A partir de 1280 px há um indicador lateral com um link por seção.
 - **Movimento reduzido:** sem entrada animada nem parallax; a câmera salta de capítulo em capítulo.
 - **Celular (< 768 px):** só o notebook e o tampo em código, com as placas; nenhum modelo é baixado.
-- **Sem WebGL:** grade 2D das tecnologias.
+- **Sem WebGL, ou WebGL sem placa de vídeo:** imagem estática da mesa (`public/scene/`, gerada por `scripts/render-poster.mjs`).
 - **Orçamento:** modelos somam no máximo 1,5 MB (hoje 544 KB) e chegam depois da cena básica.
 
 ## 0. Regras que valem para todas as cenas
