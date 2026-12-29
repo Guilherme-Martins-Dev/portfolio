@@ -7,7 +7,7 @@ import { defineCollection, projectSchema } from "@/lib/schemas";
 // TODO(guilherme): para cada projeto, informar início/fim, links (repositório, demo) e a stack completa.
 // TODO(guilherme): conferir os passos e a ordem de `flow`; o NeuroSim 3D fica sem fluxo até haver um.
 // `languages`: API de linguagens do GitHub, só os nomes. Só projeto com repositório público tem `links.repository`.
-// O "Portfólio Forevit", feito para um cliente, entrou a pedido do Guilherme, só com o que o README público diz.
+// O "Portfólio Forevit", feito para um cliente, entrou a pedido do Guilherme, só com o que o repositório público diz (README e título de um PR).
 export const projects = defineCollection("projects", z.array(projectSchema), [
   {
     slug: "questum",
@@ -103,8 +103,8 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "portfolio-forevit",
     title: "Portfólio Forevit",
     summary: {
-      pt: "Portfólio profissional de infraestrutura, redes e tecnologia, redesenhado conforme o levantamento de requisitos: Next.js 15, React 19, Tailwind CSS, Motion, repositórios pela GitHub API e SEO com Schema.org, publicado na Vercel.",
-      en: "Professional portfolio for infrastructure, networking and technology, fully redesigned from a requirements survey: Next.js 15, React 19, Tailwind CSS, Motion, repositories loaded from the GitHub API and Schema.org SEO, deployed on Vercel.",
+      pt: "Portfólio profissional de infraestrutura, redes e tecnologia, redesenhado com Next.js e React.",
+      en: "Professional portfolio for infrastructure, networking and technology, redesigned with Next.js and React.",
     },
     status: "concluido",
     featured: false,

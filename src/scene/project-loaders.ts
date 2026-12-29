@@ -2,7 +2,7 @@ import { PROJECT_COLUMN } from "./project-screen";
 
 /**
  * Coluna da direita da tela do projeto: um desenho de carregamento próprio por projeto, em canvas 2D,
- * que termina no fluxo dele ou, sem fluxo, numa ilustração parada. Só traço do que o projeto faz: nenhum
+ * que termina numa ilustração parada, própria dele. Só traço do que o projeto faz: nenhum
  * número, nome ou dado; os únicos textos são os passos de `flow`, que vêm de `src/content/`.
  */
 export type ColumnScene = {
@@ -22,12 +22,10 @@ const MUTED = "#7f8db3";
 const CYAN = "#4fe3f5";
 const SOFT = "rgba(79,227,245,0.1)";
 const LINE = "rgba(79,227,245,0.55)";
-/** Parte do tempo em que o motivo se desenha; no resto, ele vira o fluxo. */
-const MOTIF_SHARE = 0.74;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
-/** Andamento de uma parte que vai de `from` a `to`, com saída suave. */
-const part = (t: number, from: number, to: number) => 1 - (1 - clamp((t - from) / (to - from))) ** 3;
+/** Andamento de uma parte que vai de `from` a `to`. Entra e sai suave, para o desenho ocupar o tempo todo. */
+const part = (t: number, from: number, to: number) => (1 - Math.cos(Math.PI * clamp((t - from) / (to - from)))) / 2;
 
 function rect(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius = 10, fill = SOFT, stroke = LINE) {
   context.beginPath();
@@ -66,43 +64,62 @@ function pop(context: CanvasRenderingContext2D, k: number, x: number, y: number,
   context.restore();
 }
 
-/** QR que se monta (dois cantos e uma grade pequena demais para ser lida) e vira um telão. */
-const qrToScreen: Motif = (context, t, { w, h }) => {
-  const side = w * 0.72;
-  const x = (w - side) / 2;
-  const y = (h - side) / 2;
-  const cell = side / 11;
-  const morph = part(t, 0.6, 1);
+/** Passo do fluxo escrito junto do desenho, que aparece com ele. */
+function caption(context: CanvasRenderingContext2D, k: number, text: string | undefined, x: number, y: number, width: number, fontFamily: string) {
+  if (k <= 0 || !text) return;
   context.save();
-  context.globalAlpha *= 1 - morph;
+  context.globalAlpha *= k;
+  context.textAlign = "center";
+  context.font = `600 36px ${fontFamily}`;
+  context.fillStyle = INK;
+  context.fillText(text, x, y, width);
+  context.restore();
+}
+
+/** QR que se monta (dois cantos e uma grade pequena demais para ser lida) e acende o diagnóstico no telão. */
+const qrToScreen: Motif = (context, t, { w, h }, flow, fontFamily) => {
+  const side = w * 0.46;
+  const x = (w - side) / 2;
+  const cell = side / 11;
   for (let row = 0; row < 11; row++) {
     for (let column = 0; column < 11; column++) {
       const corner = row < 4 && (column < 4 || column > 6);
       if (corner || (row * 7 + column * 5 + row * column) % 3 !== 0) continue;
-      const k = part(t, 0.1 + ((row + column) % 7) * 0.05, 0.4 + ((row + column) % 7) * 0.05);
-      pop(context, k, x + column * cell + cell / 2, y + row * cell + cell / 2, () => {
+      const delay = ((row + column) % 7) * 0.03;
+      pop(context, part(t, 0.05 + delay, 0.25 + delay), x + column * cell + cell / 2, 10 + row * cell + cell / 2, () => {
         context.fillStyle = INK;
-        context.fillRect(x + column * cell + 2, y + row * cell + 2, cell - 4, cell - 4);
+        context.fillRect(x + column * cell + 1, 10 + row * cell + 1, cell - 2, cell - 2);
       });
     }
   }
   for (const column of [0, 7]) {
-    pop(context, part(t, 0, 0.3), x + (column + 2) * cell, y + 2 * cell, () => {
-      rect(context, x + column * cell, y, cell * 4, cell * 4, 8, SOFT, CYAN);
+    pop(context, part(t, 0, 0.2), x + (column + 2) * cell, 10 + 2 * cell, () => {
+      rect(context, x + column * cell, 10, cell * 4, cell * 4, 6, SOFT, CYAN);
       context.fillStyle = CYAN;
-      context.fillRect(x + (column + 1.25) * cell, y + 1.25 * cell, cell * 1.5, cell * 1.5);
+      context.fillRect(x + (column + 1.25) * cell, 10 + 1.25 * cell, cell * 1.5, cell * 1.5);
     });
   }
-  context.restore();
-  if (morph <= 0) return;
-  const height = side * (1 - 0.42 * morph);
-  const top = (h - height) / 2;
-  context.save();
-  context.globalAlpha *= morph;
-  rect(context, x, top, side, height, 14, SOFT, CYAN);
-  line(context, w / 2, top + height, w / 2, top + height + 46);
-  line(context, w / 2 - 60, top + height + 46, w / 2 + 60, top + height + 46);
-  context.restore();
+  caption(context, part(t, 0.2, 0.4), flow[0], w / 2, side + 44, w - 20, fontFamily);
+  line(context, w / 2, side + 74, w / 2, h * 0.49, part(t, 0.35, 0.55), CYAN);
+  const top = h * 0.5;
+  const height = h * 0.3;
+  pop(context, part(t, 0.45, 0.7), w / 2, top + height / 2, () => {
+    rect(context, 8, top, w - 16, height, 14, "#101a38", CYAN);
+    line(context, w / 2, top + height, w / 2, top + height + 40);
+    line(context, w / 2 - 80, top + height + 40, w / 2 + 80, top + height + 40);
+  });
+  // A rede da IA acende dentro do telão, camada por camada.
+  const layers = [3, 4, 2];
+  const at = (layer: number, node: number): [number, number] => [70 + (layer * (w - 140)) / 2, top + (height * (node + 1)) / (layers[layer] + 1)];
+  layers.forEach((nodes, layer) => {
+    const k = part(t, 0.6 + layer * 0.11, 0.76 + layer * 0.11);
+    for (let node = 0; node < nodes; node++) {
+      if (layer > 0) for (let from = 0; from < layers[layer - 1]; from++) line(context, ...at(layer - 1, from), ...at(layer, node), k, "rgba(79,227,245,0.35)");
+      if (k > 0) dot(context, ...at(layer, node), 11 * k);
+    }
+  });
+  caption(context, part(t, 0.7, 0.92), flow[1], w / 2, top - 30, w - 20, fontFamily);
+  caption(context, part(t, 0.8, 1), flow[2], w / 2, top + height + 76, w - 20, fontFamily);
 };
 
 /** Plataforma educacional genérica: capelo e três aulas que se preenchem. */
@@ -189,32 +206,30 @@ const tiles: Motif = (context, t, { w, h }) => {
   }
 };
 
-/** A prova passa pela IA e sai como questões de cinco alternativas, nenhuma marcada. */
+/** A prova passa pela IA e sai como questões de cinco alternativas, nenhuma marcada, dentro do Moodle. */
 const examToQuestions: Motif = (context, t, { w, h }, flow, fontFamily) => {
   const cx = w / 2;
-  context.textAlign = "center";
-  context.font = `600 40px ${fontFamily}`;
-  pop(context, part(t, 0, 0.3), cx, 110, () => {
-    rect(context, cx - 110, 16, 220, 190, 14);
-    for (let row = 0; row < 3; row++) line(context, cx - 70, 58 + row * 30, cx + 70 - row * 24, 58 + row * 30, 1, MUTED);
-    context.fillStyle = INK;
-    context.fillText(flow[0] ?? "", cx, 176, 200);
+  pop(context, part(t, 0, 0.25), cx, 96, () => {
+    rect(context, cx - 100, 8, 200, 180, 14);
+    for (let row = 0; row < 3; row++) line(context, cx - 66, 46 + row * 28, cx + 66 - row * 24, 46 + row * 28, 1, MUTED);
   });
-  line(context, cx, 214, cx, h * 0.37, part(t, 0.25, 0.4), CYAN);
-  pop(context, part(t, 0.35, 0.55), cx, h * 0.43, () => {
-    dot(context, cx, h * 0.43, 46, "rgba(79,227,245,0.22)");
-    context.fillStyle = INK;
-    context.fillText(flow[1] ?? "", cx, h * 0.43, 76);
-  });
-  line(context, cx, h * 0.43 + 48, cx, h * 0.57, part(t, 0.5, 0.62), CYAN);
+  caption(context, part(t, 0.1, 0.3), flow[0], cx, 156, 180, fontFamily);
+  line(context, cx, 196, cx, h * 0.34, part(t, 0.2, 0.4), CYAN);
+  pop(context, part(t, 0.3, 0.5), cx, h * 0.4, () => dot(context, cx, h * 0.4, 44, "rgba(79,227,245,0.22)"));
+  caption(context, part(t, 0.35, 0.55), flow[1], cx, h * 0.4, 72, fontFamily);
+  line(context, cx, h * 0.4 + 46, cx, h * 0.51, part(t, 0.45, 0.6), CYAN);
+  pop(context, part(t, 0.5, 0.7), cx, h * 0.76, () => rect(context, 6, h * 0.52, w - 12, h * 0.47, 18, "rgba(79,227,245,0.05)", CYAN));
+  caption(context, part(t, 0.6, 0.8), flow[2], cx, h * 0.52 + 36, w - 40, fontFamily);
   for (let card = 0; card < 2; card++) {
-    const y = h * 0.58 + card * 130;
-    pop(context, part(t, 0.6 + card * 0.14, 0.86 + card * 0.14), cx, y + 55, () => {
-      rect(context, 24, y, w - 48, 112, 14);
-      line(context, 52, y + 34, w - 80 - card * 40, y + 34, 1, INK);
+    const y = h * 0.52 + 70 + card * 122;
+    const k = part(t, 0.62 + card * 0.18, 0.82 + card * 0.18);
+    // Cada questão cai da IA para o lugar.
+    pop(context, k, cx, y + 52 - (1 - k) * 160, () => {
+      rect(context, 28, y - (1 - k) * 160, w - 56, 104, 12);
+      line(context, 54, y + 32 - (1 - k) * 160, w - 80 - card * 40, y + 32 - (1 - k) * 160, 1, INK);
       for (let option = 0; option < 5; option++) {
         context.beginPath();
-        context.arc(70 + option * ((w - 140) / 4), y + 78, 15, 0, Math.PI * 2);
+        context.arc(70 + option * ((w - 140) / 4), y + 72 - (1 - k) * 160, 14, 0, Math.PI * 2);
         context.strokeStyle = CYAN;
         context.stroke();
       }
@@ -258,31 +273,33 @@ const headRings: Motif = (context, t, { w, h }) => {
   context.stroke();
 };
 
-/** Balões, digitação e as fileiras de um painel. */
-const chatToPanel: Motif = (context, t, { w, h }) => {
+/** Balões no WhatsApp, o chatbot digitando e a conversa virando fileiras do painel de leads. */
+const chatToPanel: Motif = (context, t, { w, h }, flow, fontFamily) => {
+  caption(context, part(t, 0, 0.2), flow[0], w / 2, 26, w - 20, fontFamily);
   const bubbles: [number, number, number][] = [
-    [24, 40, w * 0.66],
-    [w - 24 - w * 0.6, 140, w * 0.6],
+    [24, 62, w * 0.66],
+    [w - 24 - w * 0.6, 152, w * 0.6],
   ];
   bubbles.forEach(([x, y, width], index) => {
-    pop(context, part(t, index * 0.15, 0.3 + index * 0.15), x + width / 2, y + 36, () => {
-      rect(context, x, y, width, 74, 34, index === 1 ? "rgba(79,227,245,0.24)" : SOFT);
-      line(context, x + 34, y + 37, x + width - 40, y + 37, 1, INK);
+    pop(context, part(t, index * 0.18, 0.22 + index * 0.18), x + width / 2, y + 36, () => {
+      rect(context, x, y, width, 72, 34, index === 1 ? "rgba(79,227,245,0.24)" : SOFT);
+      line(context, x + 34, y + 36, x + width - 40, y + 36, 1, INK);
     });
   });
-  pop(context, part(t, 0.3, 0.45), 100, 268, () => {
-    rect(context, 24, 234, 160, 68, 32);
-    for (let i = 0; i < 3; i++) dot(context, 68 + i * 36, 268, 9, t > 0.42 + i * 0.07 ? CYAN : MUTED);
+  caption(context, part(t, 0.3, 0.45), flow[1], w * 0.72, 276, w * 0.45, fontFamily);
+  pop(context, part(t, 0.3, 0.45), 100, 276, () => {
+    rect(context, 24, 244, 160, 64, 30);
+    for (let i = 0; i < 3; i++) dot(context, 68 + i * 36, 276, 9, t > 0.42 + i * 0.07 ? CYAN : MUTED);
   });
-  pop(context, part(t, 0.55, 0.8), w / 2, h * 0.73, () => {
-    rect(context, 24, h * 0.5, w - 48, h * 0.45, 16);
-    for (let row = 0; row < 4; row++) {
-      const y = h * 0.56 + row * (h * 0.1);
-      const k = part(t, 0.65 + row * 0.07, 0.8 + row * 0.07);
-      dot(context, 66, y, 13 * k);
-      line(context, 100, y, w - 60, y, k, row % 2 ? MUTED : INK);
-    }
-  });
+  pop(context, part(t, 0.55, 0.75), w / 2, h * 0.73, () => rect(context, 12, h * 0.48, w - 24, h * 0.51, 16, "#101a38", CYAN));
+  caption(context, part(t, 0.65, 0.85), flow[2], w / 2, h * 0.48 + 34, w - 40, fontFamily);
+  line(context, 12, h * 0.48 + 66, w - 12, h * 0.48 + 66, part(t, 0.65, 0.85));
+  for (let row = 0; row < 4; row++) {
+    const y = h * 0.48 + 104 + row * (h * 0.09);
+    const k = part(t, 0.7 + row * 0.07, 0.79 + row * 0.07);
+    if (k > 0) dot(context, 56, y, 13 * k);
+    line(context, 90, y, w - 50, y, k, row % 2 ? MUTED : INK);
+  }
 };
 
 /** Vista explodida do carro robô: placa, chassi e quatro rodas se encaixam. */
@@ -421,28 +438,17 @@ function drawFlow(context: CanvasRenderingContext2D, flow: readonly string[], { 
   });
 }
 
-/** Desenha a coluna no instante `t` (0 a 1). Em 1: o fluxo ou, sem fluxo, o motivo completo. */
+/** Desenha a coluna no instante `t` (0 a 1). Projeto sem desenho próprio termina no fluxo, se tiver um. */
 export function drawColumn(context: CanvasRenderingContext2D, box: Box, { slug, flow, fontFamily, alpha = 1 }: ColumnScene, t: number) {
   context.clearRect(0, 0, box.w, box.h);
   context.globalAlpha = alpha;
   context.lineWidth = 3;
   context.lineCap = "round";
   context.textBaseline = "middle";
-  const motif = MOTIFS[slug] ?? genericMotif;
-  if (flow.length === 0) return motif(context, t, box, flow, fontFamily);
-  const change = clamp((t - MOTIF_SHARE) / (1 - MOTIF_SHARE));
-  if (change < 1) {
-    context.save();
-    context.globalAlpha = alpha * (1 - change);
-    motif(context, clamp(t / MOTIF_SHARE), box, flow, fontFamily);
-    context.restore();
-  }
-  if (change > 0) {
-    context.save();
-    context.globalAlpha = alpha * change;
-    drawFlow(context, flow, box, fontFamily);
-    context.restore();
-  }
+  const motif = MOTIFS[slug];
+  if (motif) return motif(context, t, box, flow, fontFamily);
+  if (flow.length === 0 || t < 1) return genericMotif(context, t, box, flow, fontFamily);
+  drawFlow(context, flow, box, fontFamily);
 }
 
 /** Tamanho do canvas da coluna, na mesma densidade da textura da tela (1536 px de largura). */
