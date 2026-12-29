@@ -281,17 +281,12 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
 
     /** Desenha as faces das placas: logos (assíncronos) e nomes. `onReady` pede um quadro. */
     loadFaces(fontFamily: string, onReady: () => void) {
-      // Legendas das teclas: detalhe fino, desenhado quando a página estiver ociosa.
-      const legends = () => {
-        if (disposed || notebook.materials.legends.map) return;
-        notebook.materials.legends.map = keep(legendTexture());
-        notebook.materials.legends.visible = true;
-        notebook.materials.legends.needsUpdate = true;
-        onReady();
-      };
-      // O Safari não tem `requestIdleCallback`.
-      if (window.requestIdleCallback) window.requestIdleCallback(legends, { timeout: 2000 });
-      else window.setTimeout(legends, 500);
+      // Legendas das teclas: um canvas pequeno, desenhado antes do primeiro quadro para não pedir outro.
+      const { legends } = notebook.materials;
+      if (!legends.map) {
+        legends.map = keep(legendTexture());
+        legends.visible = true;
+      }
       const attachTo = (material: THREE.MeshBasicMaterial) => (texture: THREE.Texture) => {
         if (disposed) return texture.dispose();
         material.map = keep(texture);
