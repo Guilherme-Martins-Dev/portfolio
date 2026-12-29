@@ -71,6 +71,15 @@ describe("buildSitemap", () => {
     expect(entries.every((e) => Object.keys(e.alternates.languages).sort().join() === "en,pt-BR,x-default")).toBe(true);
   });
 
+  it("deixa de fora as páginas sem conteúdo", () => {
+    expect(buildSitemap([], BASE, ["/", "/projetos"]).map((e) => e.url)).toEqual([
+      `${BASE}/pt`,
+      `${BASE}/en`,
+      `${BASE}/pt/projetos`,
+      `${BASE}/en/projects`,
+    ]);
+  });
+
   it("inclui os estudos de caso com o updatedAt mais recente entre os idiomas", () => {
     const entries = buildSitemap(
       [

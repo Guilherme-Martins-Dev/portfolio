@@ -6,10 +6,10 @@ import * as THREE from "three";
 
 import { technologies } from "@/content/technologies";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
-import { chapters, MOBILE_BREAKPOINT, type CameraPose } from "./chapters/chapters";
+import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from "./chapters/chapters";
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
 import { createQualityGovernor } from "./quality";
-import { projectCount, projectIndexAt, screenFor } from "./screen-content";
+import { screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
 import { usePausa } from "./usePausa";
 import { useScrollProgress } from "./useScrollProgress";
@@ -22,6 +22,8 @@ declare global {
     __sceneFrames?: number;
     /** DPR atual escolhido pelo governador de qualidade. */
     __sceneDpr?: number;
+    /** Capítulo em que a câmera está agora (índice fracionário entre as seções visíveis). */
+    __sceneChapter?: number;
   }
 }
 
@@ -41,7 +43,9 @@ function readPalette(): Palette {
   };
 }
 
-const PROJECTS_CHAPTER = chapters.findIndex((chapter) => chapter.id === "projects");
+/** Capítulos das seções presentes na página; fora da Home, a pose do Hero. */
+const activeChapters = (ids: readonly string[]): readonly SceneChapter[] =>
+  ids.length > 0 ? chapters.filter((chapter) => ids.includes(chapter.id)) : [chapters[0]];
 
 // Mutações de objetos Three.js vindos de hooks ficam em funções fora do componente.
 /** A cena inteira esmaece no CSS: mais barato que mexer na opacidade de cada material. */
@@ -84,7 +88,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   useEffect(() => () => world.dispose(), [world]);
   useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
   useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
-  // Telas: redesenhadas só quando muda o capítulo, o projeto em foco ou o idioma.
+  // Telas: redesenhadas só quando muda o capítulo ou o idioma.
   const locale = route === "/en" || route.startsWith("/en/") ? "en" : "pt";
   const shown = useRef("");
   useEffect(() => {
@@ -181,17 +185,17 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     p.y = damp(p.y, p.ty, 4, dt);
     if (Math.abs(p.x - p.tx) + Math.abs(p.y - p.ty) > 0.001) settled = false;
 
-    const { a, b, t } = segmentState(smooth.current, chapters.length);
-    applyCamera(camera as THREE.PerspectiveCamera, poseFor(chapters[a], size.width, size.height), poseFor(chapters[b], size.width, size.height), t);
-    const chapter = Math.min(chapters.length - 1, Math.max(0, Math.round(smooth.current)));
-    const project = projectIndexAt(smooth.current, PROJECTS_CHAPTER, projectCount);
-    const { id } = chapters[chapter];
-    const key = `${locale}:${id}:${id === "projects" ? project : 0}`;
+    window.__sceneChapter = smooth.current;
+    const active = activeChapters(sceneScroll.chapters());
+    const { a, b, t } = segmentState(smooth.current, active.length);
+    applyCamera(camera as THREE.PerspectiveCamera, poseFor(active[a], size.width, size.height), poseFor(active[b], size.width, size.height), t);
+    const { id } = active[t < 0.5 ? a : b];
+    const key = `${locale}:${id}`;
     if (key !== shown.current) {
       shown.current = key;
-      world.showScreens(screenFor(id, locale, project), getComputedStyle(document.body).fontFamily || "sans-serif");
+      world.showScreens(screenFor(id, locale), getComputedStyle(document.body).fontFamily || "sans-serif");
     }
-    const state = lerpWorld(chapters[a].world, chapters[b].world, t);
+    const state = lerpWorld(active[a].world, active[b].world, t);
     setPresence(gl.domElement, state.presence);
     world.update({
       ...state,

@@ -13,21 +13,28 @@ export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const smootherstep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /**
- * Valor fracionário do capítulo em curso (ex.: 2,35 = 35% do caminho entre o 3º e o 4º).
- * `tops` são os topos absolutos das seções, em ordem; `anchorY` é o ponto da página que
- * "vale" como posição atual (rolagem + uma fração da altura da janela). Determinístico:
- * a mesma rolagem sempre dá o mesmo valor, para frente, para trás ou após recarregar.
+ * Rolagem em que cada capítulo assenta: quando o título da seção chega ao cabeçalho. O primeiro vale
+ * desde o topo e nenhum passa do fim da página.
  */
-export function chapterValue(tops: readonly number[], anchorY: number): number {
-  const last = tops.length - 1;
-  if (last < 0 || anchorY <= tops[0]) return 0;
-  for (let i = 0; i < last; i++) {
-    if (anchorY < tops[i + 1]) {
-      const span = tops[i + 1] - tops[i];
-      return span > 0 ? i + (anchorY - tops[i]) / span : i;
-    }
+export const chapterStops = (tops: readonly number[], header: number, maxScroll: number) =>
+  tops.map((top, i) => (i === 0 ? 0 : Math.max(0, Math.min(top - header, maxScroll))));
+
+/**
+ * Valor fracionário do capítulo em curso (ex.: 2,35 = 35% do caminho entre o 3º e o 4º). A câmera
+ * descansa em `i` enquanto a seção é lida e voa até `i + 1` no fim do trecho: 55% da janela, no
+ * máximo 70% do trecho. Determinístico: a mesma rolagem sempre dá o mesmo valor, para frente, para
+ * trás ou após recarregar.
+ */
+export function chapterValue(stops: readonly number[], scrollY: number, viewport: number): number {
+  for (let i = stops.length - 1; i >= 0; i--) {
+    // Meio pixel de folga: o navegador arredonda a rolagem das âncoras.
+    if (scrollY < stops[i] - 0.5) continue;
+    if (i === stops.length - 1) return i;
+    const span = stops[i + 1] - stops[i];
+    const flight = Math.min(0.55 * viewport, 0.7 * span);
+    return flight > 0 ? i + clamp01((scrollY - (stops[i + 1] - flight)) / flight) : i;
   }
-  return last;
+  return 0;
 }
 
 export type Segment = { a: number; b: number; t: number };

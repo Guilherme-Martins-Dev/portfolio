@@ -3,7 +3,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { routing } from "@/i18n/routing";
 
+import { isPageVisible } from "./home-data";
 import { alternatesFor, ogLocale, type Locale, type PublicHref } from "./seo";
+import type { SitePage } from "./visibility";
 
 type PageNamespace = "AboutPage" | "ExperiencePage" | "EventsPage" | "StudiesPage" | "ContactPage" | "ProjectsPage";
 
@@ -40,7 +42,9 @@ export async function localizedMetadata(
 }
 
 /** Metadata de uma página interna: "Título · Nome do site", o parágrafo de abertura (ou `lead`) como descrição e o hreflang. */
-export async function pageMetadata(namespace: PageNamespace, href: PublicHref, lead?: string): Promise<Metadata> {
+export async function pageMetadata(namespace: PageNamespace, href: SitePage, lead?: string): Promise<Metadata> {
+  // Página sem conteúdo é 404: fica com a metadata do layout.
+  if (!isPageVisible(href)) return {};
   const t = await getTranslations(namespace);
   const tMeta = await getTranslations("Metadata");
   return localizedMetadata(href, { title: `${t("title")} · ${tMeta("title")}`, description: lead ?? t("lead") });

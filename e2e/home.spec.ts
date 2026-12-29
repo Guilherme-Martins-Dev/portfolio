@@ -1,5 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 
+import { getVisibleSections } from "../src/lib/home-data";
+
 // Seções Projetos, Experiência, Eventos e Contato da Home (#16, ajustadas na fase 0).
 const locales = [
   { path: "/pt", inProgress: "Em desenvolvimento", completed: "Concluídos", projects: "Projetos" },
@@ -50,11 +52,11 @@ for (const locale of locales) {
       if (direct === 0) await expect(page.locator("main")).not.toContainText(/Entrar em contato|Fale comigo|Quer conversar|Get in touch|Reach me|Want to talk/);
     });
 
-    test("experiência, eventos e contato existem como seções com título", async ({ page }) => {
+    test("experiência, eventos e contato só existem com conteúdo, e com título", async ({ page }) => {
       await page.goto(locale.path);
-      await expect(page.locator("section#experience h2")).toBeVisible();
-      await expect(page.locator("section#events h2")).toBeVisible();
-      await expect(page.locator("section#contact h2")).toBeVisible();
+      for (const id of ["experience", "events", "contact"] as const) {
+        await expect(page.locator(`section#${id} h2`)).toHaveCount(getVisibleSections().includes(id) ? 1 : 0);
+      }
     });
   });
 }

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { getVisibleSections } from "../src/lib/home-data";
+
 // Cena 3D (fase 4): um único canvas persistente, decorativo, que só desenha quando algo muda.
 
 const hasWebGL = (page: Page) =>
@@ -108,4 +110,43 @@ test("o mesmo canvas sobrevive à navegação entre páginas", async ({ page }) 
 
   await expect(page.locator("canvas")).toHaveCount(1);
   await expect(page.locator("canvas")).toHaveAttribute("data-marca", "original");
+});
+
+const chapter = (page: Page) => page.evaluate(() => window.__sceneChapter ?? -1);
+
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 900 },
+]) {
+  test(`em cada âncora a câmera descansa na pose da seção (${viewport.width}×${viewport.height})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/pt");
+    if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+    for (const [index, id] of getVisibleSections().entries()) {
+      await page.evaluate((hash) => {
+        window.location.hash = hash;
+      }, id);
+      await expect.poll(async () => Math.abs((await chapter(page)) - index), { timeout: 15_000, message: id }).toBeLessThan(0.01);
+    }
+  });
+}
+
+test("com movimento reduzido a cena salta de pose em pose, sem quadros intermediários", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/pt");
+  if (!(await sceneReady(page))) test.skip(true, "sem WebGL neste ambiente");
+  const seen = await page.evaluate(async () => {
+    const values = new Set<number>();
+    const from = document.querySelector("section#about")!.getBoundingClientRect().top + window.scrollY - 64;
+    const to = document.querySelector("section#projects")!.getBoundingClientRect().top + window.scrollY - 64;
+    for (let y = from; y <= to; y += 20) {
+      window.scrollTo(0, y);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      values.add(window.__sceneChapter ?? -1);
+    }
+    return [...values];
+  });
+  expect(seen.length).toBeGreaterThan(1);
+  for (const value of seen) expect(Number.isInteger(value), String(value)).toBe(true);
 });

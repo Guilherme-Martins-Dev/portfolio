@@ -1,5 +1,5 @@
 import { events, experience, profile, projects, technologies } from "@/content";
-import { splitFeaturedProjects, technologyNames } from "@/lib/home-sections";
+import { hasDirectContact, splitFeaturedProjects, technologyNames } from "@/lib/home-sections";
 import type { Experience, PortfolioEvent, Profile, Project, Technology } from "@/lib/schemas";
 import { computeStats, focusAreas, toIndicators } from "@/lib/stats";
 import en from "@/messages/en.json";
@@ -27,12 +27,6 @@ const messages = { pt, en };
 export function screenProjects(source: ContentSource) {
   const { completed, inProgress } = splitFeaturedProjects(source.projects);
   return [...completed, ...inProgress];
-}
-
-/** Projeto em foco: percorre a lista enquanto o scroll vai de meio capítulo antes a meio depois. */
-export function projectIndexAt(value: number, chapterIndex: number, count: number) {
-  if (count === 0) return 0;
-  return Math.min(count - 1, Math.max(0, Math.floor((value - (chapterIndex - 0.5)) * count)));
 }
 
 export function screenContent(source: ContentSource, chapterId: string, locale: ScreenLocale, projectIndex = 0, now = new Date()): Screens {
@@ -77,7 +71,7 @@ export function screenContent(source: ContentSource, chapterId: string, locale: 
     return { ...hero, monitor: { title: m.Sections.events, lines: source.events.map((event) => event.name) } };
   }
 
-  if (chapterId === "contact") return { ...hero, monitor: { title: m.Sections.contact, lines: [m.Contact.lead] } };
+  if (chapterId === "contact") return { ...hero, monitor: { title: m.Sections.contact, lines: [m.Contact[hasDirectContact(source.profile, false) ? "leadDirect" : "lead"]] } };
 
   return hero;
 }
@@ -86,5 +80,3 @@ const published: ContentSource = { profile, projects, technologies, events, expe
 
 export const screenFor = (chapterId: string, locale: ScreenLocale, projectIndex = 0) =>
   screenContent(published, chapterId, locale, projectIndex);
-
-export const projectCount = screenProjects(published).length;

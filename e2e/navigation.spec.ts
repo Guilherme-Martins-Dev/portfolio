@@ -1,37 +1,32 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { MENU_SECTIONS } from "../src/components/layout/sections";
+import { getVisibleSections } from "../src/lib/home-data";
+import en from "../src/messages/en.json";
+import pt from "../src/messages/pt.json";
 import { withoutScene } from "./without-scene";
 
 test.beforeEach(({ page }) => withoutScene(page));
 
-// Âncoras do menu principal (src/components/layout/sections.ts), com o rótulo de cada idioma.
+// Âncoras do menu principal: só as seções com conteúdo (D26), com o rótulo de cada idioma.
+const menuSections = (messages: typeof pt) =>
+  MENU_SECTIONS.filter(({ id }) => getVisibleSections().includes(id)).map(({ id, label }) => ({ id, label: messages.Navigation[label] }));
+
 const locales = [
   {
     path: "/pt",
     nav: "Navegação principal",
     openMenu: "Abrir menu",
     skip: "Pular para o conteúdo",
-    sections: [
-      { id: "about", label: "Sobre" },
-      { id: "experience", label: "Experiência" },
-      { id: "projects", label: "Projetos" },
-      { id: "events", label: "Eventos" },
-      { id: "contact", label: "Contato" },
-    ],
+    sections: menuSections(pt),
   },
   {
     path: "/en",
     nav: "Main navigation",
     openMenu: "Open menu",
     skip: "Skip to content",
-    sections: [
-      { id: "about", label: "About" },
-      { id: "experience", label: "Experience" },
-      { id: "projects", label: "Projects" },
-      { id: "events", label: "Events" },
-      { id: "contact", label: "Contact" },
-    ],
+    sections: menuSections(en),
   },
 ] as const;
 
@@ -147,10 +142,29 @@ test("trocar de idioma preserva a seção atual", async ({ page }) => {
   await expectSectionBelowHeader(page, "projects");
 });
 
-test("as seis seções do briefing existem na Home, cada uma com título", async ({ page }) => {
+test("as seções com conteúdo existem na Home, na ordem do briefing, cada uma com título", async ({ page }) => {
   await page.goto("/pt");
-  for (const id of ["hero", "about", "experience", "projects", "events", "contact"]) {
+  const visible = getVisibleSections();
+  expect(await page.locator("main section[id]").evaluateAll((sections) => sections.map((section) => section.id))).toEqual(visible);
+  for (const id of visible) {
     await expect(page.locator(`section#${id}:visible :is(h1, h2)`).first()).toBeVisible();
   }
   await expect(page.locator("h1")).toHaveCount(1);
+});
+
+test("menu, rodapé e sitemap só têm links que respondem 200, e nenhuma página diz que está em preparação", async ({ page, request }) => {
+  const paths = new Set<string>();
+  for (const { path } of locales) {
+    await page.goto(path);
+    const hrefs = await page.locator('header a[href^="/"], footer a[href^="/"]').evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
+    for (const href of hrefs) paths.add(href.split("#")[0]);
+  }
+  const xml = await (await request.get("/sitemap.xml")).text();
+  for (const [, url] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) paths.add(new URL(url).pathname);
+
+  for (const path of paths) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(await response.text(), path).not.toMatch(/sendo preparad|sendo cadastrad|being prepared|being added/);
+  }
 });

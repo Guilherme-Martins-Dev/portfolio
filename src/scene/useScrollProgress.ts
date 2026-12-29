@@ -4,26 +4,33 @@ import { useEffect } from "react";
 
 import { ScrollTrigger } from "@/motion/gsap";
 import { chapters } from "./chapters/chapters";
-import { chapterValue } from "./progress";
+import { chapterStops, chapterValue } from "./progress";
 import { sceneScroll } from "./scroll-store";
 
-/** Ponto da janela (fração da altura) que conta como "posição atual" da leitura. */
-const ANCHOR = 0.4;
+type Sections = { ids: string[]; stops: number[] };
+
+/** A seção visível com o id: o Next mantém a página anterior escondida no DOM, com os mesmos ids. */
+const visibleSection = (id: string) =>
+  [...document.querySelectorAll<HTMLElement>(`section#${id}`)].find((node) => node.getClientRects().length > 0);
 
 /**
- * Topos absolutos das seções da Home. O Next mantém a página anterior escondida no DOM, com os
- * mesmos ids: só vale a visível. Fora da Home (alguma seção ausente) devolve `null`.
+ * Seções presentes na Home e a rolagem em que cada uma assenta. Seção sem conteúdo não existe na
+ * página e fica fora da lista. Fora da Home (sem o Hero) devolve `null`.
  */
-function measureSections(): number[] | null {
+function measureSections(): Sections | null {
+  const hero = visibleSection("hero");
+  if (!hero) return null;
+  const ids: string[] = [];
   const tops: number[] = [];
   for (const { id } of chapters) {
-    const section = [...document.querySelectorAll<HTMLElement>(`section#${id}`)].find(
-      (node) => node.getClientRects().length > 0,
-    );
-    if (!section) return null;
+    const section = visibleSection(id);
+    if (!section) continue;
+    ids.push(id);
     tops.push(section.getBoundingClientRect().top + window.scrollY);
   }
-  return tops;
+  // O `scroll-margin-top` das seções é a altura do cabeçalho (`--header-height`), já em px.
+  const header = parseFloat(getComputedStyle(hero).scrollMarginTop) || 0;
+  return { ids, stops: chapterStops(tops, header, ScrollTrigger.maxScroll(window)) };
 }
 
 /**
@@ -35,15 +42,15 @@ function measureSections(): number[] | null {
  */
 export function useScrollProgress(reducedMotion: boolean, route: string) {
   useEffect(() => {
-    let tops = measureSections();
+    let sections = measureSections();
 
     const update = () => {
-      if (!tops) {
-        sceneScroll.set(0);
+      if (!sections) {
+        sceneScroll.set(0, []);
         return;
       }
-      const value = chapterValue(tops, window.scrollY + window.innerHeight * ANCHOR);
-      sceneScroll.set(reducedMotion ? Math.round(value) : value);
+      const value = chapterValue(sections.stops, window.scrollY, window.innerHeight);
+      sceneScroll.set(reducedMotion ? Math.round(value) : value, sections.ids);
     };
 
     const trigger = ScrollTrigger.create({
@@ -52,7 +59,7 @@ export function useScrollProgress(reducedMotion: boolean, route: string) {
       end: "max",
       onUpdate: update,
       onRefresh: () => {
-        tops = measureSections();
+        sections = measureSections();
         update();
       },
     });

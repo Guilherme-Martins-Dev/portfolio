@@ -96,8 +96,6 @@
     "experience": "Experiência",
     "event": "Evento",
     "present": "atual",
-    "emptyExperience": "A linha do tempo de experiências está sendo preparada.",
-    "emptyEvents": "A lista de eventos está sendo preparada.",
     "organized": "Organização",
     "participated": "Participação",
     "moreExperience": "Ver a experiência completa",
@@ -163,16 +161,13 @@
   },
   "ExperiencePage": {
     "title": "Experiência",
-    "lead": "Experiência profissional, da mais recente para a mais antiga.",
-    "empty": "As experiências profissionais estão sendo cadastradas."
+    "lead": "Experiência profissional, da mais recente para a mais antiga."
   },
   "EventsPage": {
     "title": "Eventos",
     "lead": "Eventos com participação e eventos organizados ou apoiados.",
     "participation": "Participação",
     "organization": "Organização e colaboração",
-    "emptyParticipation": "Os eventos de que participou estão sendo cadastrados.",
-    "emptyOrganization": "Os eventos que organizou ou apoiou estão sendo cadastrados.",
     "relatedProject": "Projeto relacionado",
     "links": {
       "devpost": "Devpost",
@@ -185,7 +180,6 @@
   "StudiesPage": {
     "title": "Estudos",
     "lead": "Formação acadêmica, cursos e certificações.",
-    "empty": "A formação, os cursos e as certificações estão sendo cadastrados.",
     "certificate": "Ver certificado"
   },
   "StudyKind": {

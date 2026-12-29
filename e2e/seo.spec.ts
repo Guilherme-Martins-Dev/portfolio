@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { getVisiblePages } from "../src/lib/home-data";
+
 // SEO multilíngue (#24): os erros de hreflang não aparecem em lugar nenhum, então o teste lê o
 // <head> renderizado. As URLs absolutas usam NEXT_PUBLIC_SITE_URL (ou localhost:3000), por isso
-// a comparação é feita pelo caminho.
-const pages = [
+// a comparação é feita pelo caminho. Página sem conteúdo fica fora do site e do sitemap (D26).
+const allPages = [
   { pt: "/pt", en: "/en" },
   { pt: "/pt/sobre", en: "/en/about" },
   { pt: "/pt/experiencia", en: "/en/experience" },
@@ -12,6 +14,8 @@ const pages = [
   { pt: "/pt/estudos", en: "/en/studies" },
   { pt: "/pt/contato", en: "/en/contact" },
 ] as const;
+const publicPaths: string[] = ["/pt", ...getVisiblePages().map((href) => `/pt${href}`)];
+const pages = allPages.filter((page) => publicPaths.includes(page.pt));
 
 const pathOf = (href: string | null) => (href ? new URL(href).pathname : null);
 
@@ -76,6 +80,9 @@ test("sitemap.xml com alternates em cada URL", async ({ request }) => {
   const xml = await response.text();
   for (const entry of pages) {
     for (const path of [entry.pt, entry.en]) expect(xml).toMatch(new RegExp(`<loc>[^<]*${path}</loc>`));
+  }
+  for (const entry of allPages.filter((page) => !publicPaths.includes(page.pt))) {
+    for (const path of [entry.pt, entry.en]) expect(xml).not.toContain(`${path}</loc>`);
   }
   const urls = xml.match(/<url>/g)?.length ?? 0;
   expect(xml.match(/hreflang="x-default"/g)?.length).toBe(urls);

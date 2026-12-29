@@ -14,7 +14,7 @@ const sectionClass = "mx-auto flex min-h-[80svh] w-full max-w-6xl flex-col justi
 /**
  * Experiência (#experience): linha do tempo das experiências, da mais recente para a mais
  * antiga. A versão horizontal com pin é da #21; este HTML já é a forma final com movimento
- * reduzido e no celular.
+ * reduzido e no celular. Sem experiência cadastrada, a Home não a monta (D26).
  */
 export function Experience() {
   const t = useTranslations("Sections");
@@ -28,25 +28,20 @@ export function Experience() {
         <h2 id="experience-titulo" className="font-display text-4xl sm:text-5xl">
           {t("experience")}
         </h2>
-        {items.length > 0 ? (
-          <HorizontalTimeline>
-            <ol className="flex flex-col gap-8 border-l border-border pl-6">
-              {items.map((item) => (
-                <TimelineEntry key={item.id} item={item} />
-              ))}
-            </ol>
-          </HorizontalTimeline>
-        ) : (
-          // TODO(guilherme): cadastrar experiências em src/content/experience.ts.
-          <p className="text-muted-foreground">{tJourney("emptyExperience")}</p>
-        )}
+        <HorizontalTimeline>
+          <ol className="flex flex-col gap-8 border-l border-border pl-6">
+            {items.map((item) => (
+              <TimelineEntry key={item.id} item={item} />
+            ))}
+          </ol>
+        </HorizontalTimeline>
         <MoreLink href="/experiencia">{tJourney("moreExperience")}</MoreLink>
       </div>
     </HomeSection>
   );
 }
 
-/** Eventos (#events): organização e participação em grupos separados (briefing). */
+/** Eventos (#events): organização e participação em grupos separados (briefing). Só os com data (D26). */
 export function Events() {
   const t = useTranslations("Sections");
   const tJourney = useTranslations("Journey");
@@ -59,15 +54,8 @@ export function Events() {
       <h2 id="events-titulo" className="font-display text-4xl sm:text-5xl">
         {t("events")}
       </h2>
-      {items.length === 0 ? (
-        // TODO(guilherme): cadastrar eventos com data em src/content/events.ts.
-        <p className="text-muted-foreground">{tJourney("emptyEvents")}</p>
-      ) : (
-        <>
-          <EventGroup id="events-organizados" title={tJourney("organized")} items={organized} />
-          <EventGroup id="events-participacao" title={tJourney("participated")} items={participated} />
-        </>
-      )}
+      <EventGroup id="events-organizados" title={tJourney("organized")} items={organized} />
+      <EventGroup id="events-participacao" title={tJourney("participated")} items={participated} />
       <MoreLink href="/eventos">{tJourney("moreEvents")}</MoreLink>
     </HomeSection>
   );

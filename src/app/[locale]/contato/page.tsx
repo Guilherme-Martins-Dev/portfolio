@@ -7,7 +7,7 @@ import { profile } from "@/content";
 import { getContactConfig } from "@/features/contact/config";
 import { ContactForm } from "@/features/contact/contact-form";
 import { CopyEmail } from "@/features/contact/copy-email";
-import { getContactLinks, siteHasDirectContact } from "@/lib/home-data";
+import { getContactLinks, isPageVisible, siteHasDirectContact } from "@/lib/home-data";
 import { pageMetadata } from "@/lib/page-metadata";
 
 /** O texto só convida a conversar quando existe um canal direto. */
@@ -24,11 +24,11 @@ export async function generateMetadata() {
  * quando RESEND_API_KEY, CONTACT_TO_EMAIL e as chaves do Turnstile estão definidas. Sem canal nenhum, 404.
  */
 export default function ContactPage() {
+  if (!isPageVisible("/contato")) notFound();
   const t = useTranslations("ContactPage");
   // TODO(guilherme): preencher e-mail e LinkedIn em src/content/profile.ts para aparecerem aqui.
   const profiles = getContactLinks().filter((link) => link.kind !== "email");
   const contactForm = getContactConfig();
-  if (!profile.email && profiles.length === 0 && !contactForm) notFound();
 
   return (
     <PageContainer>

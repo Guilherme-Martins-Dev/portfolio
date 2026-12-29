@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { HOME_SECTIONS } from "@/components/layout/sections";
 import { chapters } from "./chapters/chapters";
-import { chapterValue, clamp01, damp, frameDt, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
+import { chapterStops, chapterValue, clamp01, damp, frameDt, lerpWorld, poseFor, segmentState, smootherstep } from "./progress";
 
 describe("frameDt", () => {
   it("em máquina lenta acompanha o tempo real, até 0,1 s", () => {
@@ -31,33 +31,54 @@ describe("ledger de capítulos", () => {
   });
 });
 
-describe("chapterValue", () => {
-  const tops = [0, 800, 1600, 2400];
+describe("permanência em cada capítulo", () => {
+  const header = 64;
+  const viewport = 720;
+  // Topos das seções com 4 (hoje) e com 6 capítulos; a última não chega ao cabeçalho antes do fim da página.
+  const pages = [
+    { tops: [64, 700, 1500, 4200], maxScroll: 4000 },
+    { tops: [64, 700, 1500, 2300, 5000, 5700], maxScroll: 5500 },
+  ];
 
-  it("fica em 0 antes da primeira seção e no último capítulo depois dele", () => {
-    expect(chapterValue(tops, -50)).toBe(0);
-    expect(chapterValue(tops, 0)).toBe(0);
-    expect(chapterValue(tops, 2400)).toBe(3);
-    expect(chapterValue(tops, 9999)).toBe(3);
-  });
-
-  it("interpola entre seções vizinhas", () => {
-    expect(chapterValue(tops, 400)).toBeCloseTo(0.5);
-    expect(chapterValue(tops, 1600 + 200)).toBeCloseTo(2.25);
-  });
-
-  it("é determinístico e monótono", () => {
-    let previous = -1;
-    for (let y = 0; y <= 2600; y += 50) {
-      const value = chapterValue(tops, y);
-      expect(value).toBe(chapterValue(tops, y));
-      expect(value).toBeGreaterThanOrEqual(previous);
-      previous = value;
+  it("no topo da página vale 0 e a última parada cabe na página", () => {
+    for (const { tops, maxScroll } of pages) {
+      const stops = chapterStops(tops, header, maxScroll);
+      expect(stops[0]).toBe(0);
+      expect(stops.at(-1)).toBe(maxScroll);
+      expect(chapterValue(stops, 0, viewport)).toBe(0);
+      expect(chapterValue(stops, -50, viewport)).toBe(0);
+      expect(chapterValue(stops, 99_999, viewport)).toBe(tops.length - 1);
     }
   });
 
-  it("não quebra sem seções", () => {
-    expect(chapterValue([], 500)).toBe(0);
+  it("vale o inteiro em cada parada, com a rolagem arredondada para os dois lados", () => {
+    for (const { tops, maxScroll } of pages) {
+      const stops = chapterStops(tops, header, maxScroll);
+      stops.forEach((stop, i) => {
+        for (const y of [stop - 0.4, stop, stop + 0.4]) expect(chapterValue(stops, y, viewport)).toBeCloseTo(i, 2);
+      });
+    }
+  });
+
+  it("descansa no começo do trecho e voa só no fim", () => {
+    const stops = [0, 1000, 4000];
+    expect(chapterValue(stops, 3000, viewport)).toBe(1);
+    expect(chapterValue(stops, 4000 - 0.55 * viewport, viewport)).toBe(1);
+    expect(chapterValue(stops, 4000 - 0.275 * viewport, viewport)).toBeCloseTo(1.5);
+    // Trecho curto: o voo ocupa no máximo 70% dele.
+    expect(chapterValue([0, 100], 30, viewport)).toBe(0);
+    expect(chapterValue([0, 100], 65, viewport)).toBeCloseTo(0.5);
+  });
+
+  it("é monótono e não quebra sem seções", () => {
+    const stops = chapterStops(pages[1].tops, header, pages[1].maxScroll);
+    let previous = -1;
+    for (let y = 0; y <= 5600; y += 20) {
+      const value = chapterValue(stops, y, viewport);
+      expect(value).toBeGreaterThanOrEqual(previous);
+      previous = value;
+    }
+    expect(chapterValue([], 500, viewport)).toBe(0);
   });
 });
 

@@ -96,8 +96,6 @@
     "experience": "Experience",
     "event": "Event",
     "present": "present",
-    "emptyExperience": "The experience timeline is being prepared.",
-    "emptyEvents": "The events list is being prepared.",
     "organized": "Organized",
     "participated": "Attended",
     "moreExperience": "See full experience",
@@ -163,16 +161,13 @@
   },
   "ExperiencePage": {
     "title": "Experience",
-    "lead": "Professional experience, from the most recent to the oldest.",
-    "empty": "Professional experience is being added."
+    "lead": "Professional experience, from the most recent to the oldest."
   },
   "EventsPage": {
     "title": "Events",
     "lead": "Events attended, and events organized or supported.",
     "participation": "Participation",
     "organization": "Organization and collaboration",
-    "emptyParticipation": "Events attended are being added.",
-    "emptyOrganization": "Events organized or supported are being added.",
     "relatedProject": "Related project",
     "links": {
       "devpost": "Devpost",
@@ -185,7 +180,6 @@
   "StudiesPage": {
     "title": "Studies",
     "lead": "Academic background, courses and certifications.",
-    "empty": "Academic background, courses and certifications are being added.",
     "certificate": "View certificate"
   },
   "StudyKind": {
