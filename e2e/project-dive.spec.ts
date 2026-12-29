@@ -122,6 +122,18 @@ test("em Projetos, parada, a cena não desenha", async ({ page }) => {
   expect(await frames(page)).toBe(parked);
 });
 
+test("com movimento reduzido não há mergulho nem carregamento, e a cena para de desenhar", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/pt");
+  await sceneReady(page);
+  await page.locator("section#projects:visible").scrollIntoViewIfNeeded();
+  const parked = await parkedFrames(page);
+  await page.waitForTimeout(1500);
+  expect(await frames(page)).toBe(parked);
+  expect(await shownProject(page)).toBeUndefined();
+  expect(await page.evaluate(() => window.__sceneButtons)).toBeUndefined();
+});
+
 test("abaixo de 1024 px não há mergulho; ao alargar, volta", async ({ page }) => {
   await page.goto("/pt");
   await sceneReady(page);

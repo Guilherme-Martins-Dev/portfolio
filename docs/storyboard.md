@@ -6,7 +6,7 @@
 
 ## Cena 3D atual
 
-Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (modelos CC0, em `public/models/`), notebook e segundo monitor modelados em código e até oito placas de tecnologia de `src/content/technologies.ts` (os destaques e as mais usadas nos projetos da Home). Os capítulos são os de `src/scene/chapters/chapters.ts`, um por seção da Home; o scroll nativo interpola entre eles.
+Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (modelos CC0, em `public/models/`), notebook sobre suporte, teclado e mouse com fio e segundo monitor modelados em código e até oito placas de tecnologia de `src/content/technologies.ts` (os destaques e as mais usadas nos projetos da Home). Os capítulos são os de `src/scene/chapters/chapters.ts`, um por seção da Home; o scroll nativo interpola entre eles.
 
 | Seção | Câmera | Notebook | Monitor | Presença |
 |---|---|---|---|---|

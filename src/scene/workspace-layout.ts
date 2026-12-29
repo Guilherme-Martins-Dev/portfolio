@@ -123,13 +123,14 @@ function slot(index: number): Vec3 {
 
 /**
  * As tecnologias que ganham placa: no máximo uma camada do arco. Primeiro os destaques, depois as mais
- * usadas nos projetos da Home; empate, a ordem do cadastro. As outras continuam no site, em texto.
+ * usadas nos projetos da Home; empate, quem tem logo e depois a ordem do cadastro. As outras continuam no site, em texto.
  */
 export function sceneTechnologies(technologies: readonly Technology[], projects: Project[]): Technology[] {
   const { completed, inProgress } = splitFeaturedProjects(projects);
   const used = [...completed, ...inProgress].flatMap(projectTechIds);
   const weight = ({ id, destaque }: Technology) => (destaque ? Infinity : used.filter((item) => item === id).length);
-  return technologies.toSorted((a, b) => (weight(a) === weight(b) ? 0 : weight(b) - weight(a))).slice(0, ARC.length);
+  const logo = (tech: Technology) => (tech.logo ? 1 : 0);
+  return technologies.toSorted((a, b) => (weight(a) === weight(b) ? logo(b) - logo(a) : weight(b) - weight(a))).slice(0, ARC.length);
 }
 
 export function buildWorkspace(items: readonly Technology[]): WorkspacePanel[] {

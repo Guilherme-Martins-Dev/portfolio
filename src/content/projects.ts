@@ -7,7 +7,7 @@ import { defineCollection, projectSchema } from "@/lib/schemas";
 // TODO(guilherme): para cada projeto, informar início/fim, links (repositório, demo) e a stack completa.
 // TODO(guilherme): conferir os passos e a ordem de `flow`; o NeuroSim 3D fica sem fluxo até haver um.
 // `languages`: API de linguagens do GitHub, só os nomes. Só projeto com repositório público tem `links.repository`.
-// TODO(guilherme): o "Portfólio para cliente" só entra com autorização do cliente.
+// O "Portfólio Forevit", feito para um cliente, entrou a pedido do Guilherme, só com o que o README público diz.
 export const projects = defineCollection("projects", z.array(projectSchema), [
   {
     slug: "questum",
@@ -48,7 +48,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     },
     // TODO(guilherme): o projeto está no ar; informar o link da demo.
     status: "concluido",
-    featured: true,
+    featured: false,
     languages: ["typescript"],
     flow: [
       { pt: "QR Code", en: "QR code" },
@@ -82,7 +82,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
       en: "In-browser 3D assembly of an Arduino robot car.",
     },
     status: "em-desenvolvimento",
-    featured: false,
+    featured: true,
     languages: ["typescript", "python"],
     technologies: ["react-three-fiber", "cadquery", "arduino"],
   },
@@ -97,6 +97,19 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     status: "concluido",
     featured: false,
     languages: ["typescript", "sql"],
+  },
+  // TODO(guilherme): confirmar a situação e o texto do portfólio feito para a Forevit.
+  {
+    slug: "portfolio-forevit",
+    title: "Portfólio Forevit",
+    summary: {
+      pt: "Portfólio profissional de infraestrutura, redes e tecnologia, redesenhado conforme o levantamento de requisitos: Next.js 15, React 19, Tailwind CSS, Motion, repositórios pela GitHub API e SEO com Schema.org, publicado na Vercel.",
+      en: "Professional portfolio for infrastructure, networking and technology, fully redesigned from a requirements survey: Next.js 15, React 19, Tailwind CSS, Motion, repositories loaded from the GitHub API and Schema.org SEO, deployed on Vercel.",
+    },
+    status: "concluido",
+    featured: false,
+    languages: ["typescript"],
+    links: { repository: "https://github.com/Forevit/NewPortifolio" },
   },
   // Os três abaixo têm código público: o resumo vem só do README de cada repositório.
   // TODO(guilherme): confirmar a situação e a autoria (sozinho ou em equipe) de cada um.
