@@ -106,6 +106,12 @@ describe("focusAreas", () => {
     expect(result).toEqual(["frontend", "integracao"]);
   });
 
+  it("soma as áreas declaradas no perfil, sem repetir", () => {
+    const technologies = [{ id: "moodle", name: "Moodle", area: "integracao" as const }];
+    const input = { projects: [project("a", "concluido", ["moodle"])], experience: [], profile: { areas: ["integracao" as const, "ia" as const] } };
+    expect(focusAreas(input, technologies)).toEqual(["ia", "integracao"]);
+  });
+
   it("retorna lista vazia sem projetos nem experiências", () => {
     expect(focusAreas({ projects: [], experience: [] }, [])).toEqual([]);
   });

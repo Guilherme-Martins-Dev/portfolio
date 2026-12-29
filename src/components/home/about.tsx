@@ -25,13 +25,13 @@ export function About({ children }: { children?: ReactNode }) {
       <h2 id="about-titulo" className="font-display text-4xl sm:text-5xl">
         {t("about")}
       </h2>
-      {profile.bio && <RevealLines className="max-w-[40ch] text-lg leading-relaxed">{profile.bio[locale]}</RevealLines>}
+      {profile.bio && <RevealLines className="max-w-[40ch] text-lg md:max-lg:max-w-[20rem] leading-relaxed">{profile.bio[locale]}</RevealLines>}
       {focus.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
             {tAbout("focusAreas")}
           </h3>
-          <ul className="flex max-w-md flex-wrap gap-2">
+          <ul className="flex max-w-md flex-wrap gap-2 md:max-lg:max-w-[20rem]">
             {focus.map((area) => (
               <li key={area} className="rounded-full border border-border px-3 py-1 text-sm">
                 {tAreas(area)}
@@ -43,7 +43,7 @@ export function About({ children }: { children?: ReactNode }) {
       {technologies.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="font-mono text-sm uppercase tracking-wide text-muted-foreground">{tAbout("technologies")}</h3>
-          <ul className="flex max-w-md flex-wrap gap-2">
+          <ul className="flex max-w-md flex-wrap gap-2 md:max-lg:max-w-[20rem]">
             {technologies.map((name) => (
               <li key={name} className="rounded-md bg-muted px-2 py-0.5 font-mono text-sm">
                 {name}

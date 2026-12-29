@@ -83,17 +83,17 @@ export function toIndicators(stats: Stats): Indicator[] {
 }
 
 /**
- * Áreas de foco da Sobre (D05): as áreas das tecnologias usadas em projetos e experiências,
- * na ordem fixa do cadastro. Assim a lista nunca é digitada à mão.
+ * Áreas de foco da Sobre (D05): as áreas das tecnologias usadas em projetos e experiências mais as
+ * declaradas no perfil, sem repetir e na ordem fixa do cadastro.
  */
 export function focusAreas(
-  input: { projects: Project[]; experience: Experience[] },
+  input: { projects: Project[]; experience: Experience[]; profile?: { areas: TechnologyArea[] } },
   technologies: Technology[],
 ): TechnologyArea[] {
   const used = new Set([
     ...input.projects.flatMap((p) => p.technologies),
     ...input.experience.flatMap((e) => e.technologies),
   ]);
-  const areas = new Set(technologies.filter((t) => used.has(t.id)).map((t) => t.area));
+  const areas = new Set([...technologies.filter((t) => used.has(t.id)).map((t) => t.area), ...(input.profile?.areas ?? [])]);
   return technologyAreas.filter((area) => areas.has(area));
 }

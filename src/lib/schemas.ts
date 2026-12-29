@@ -135,6 +135,8 @@ export const profileSchema = z
     name: z.string().trim().min(1),
     headline: localizedText.optional(),
     bio: localizedText.optional(),
+    /** Áreas do planejamento que nenhuma tecnologia cadastrada cobre ainda; somam-se às calculadas. */
+    areas: z.array(z.enum(technologyAreas)).default([]),
     location: z.string().trim().min(1).optional(),
     email: z.email().optional(),
     links: z

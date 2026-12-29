@@ -63,9 +63,10 @@ describe("conteúdo das telas", () => {
   });
 
   it("seção sem dados repete o conteúdo do Hero", () => {
-    const hero = screenContent(empty, "hero", "pt", 0, now);
+    const source = { ...empty, profile: { ...empty.profile, areas: [] } };
+    const hero = screenContent(source, "hero", "pt", 0, now);
     for (const id of ["about", "experience", "projects", "events"]) {
-      expect(screenContent(empty, id, "pt", 0, now), id).toEqual(hero);
+      expect(screenContent(source, id, "pt", 0, now), id).toEqual(hero);
     }
   });
 });

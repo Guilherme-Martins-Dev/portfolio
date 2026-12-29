@@ -15,7 +15,7 @@ export async function getHomeIndicators() {
 }
 
 export function getFocusAreas() {
-  return focusAreas({ projects, experience }, technologies);
+  return focusAreas({ projects, experience, profile }, technologies);
 }
 
 export function getHomeProjects() {
