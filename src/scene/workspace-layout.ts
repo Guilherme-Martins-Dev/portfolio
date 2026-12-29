@@ -29,6 +29,8 @@ export const DESK = { width: 7.4, depth: 3.5, y: -1.22, z: 0.7 } as const;
 export const NOTEBOOK = { x: -1.2, yaw: 0.12, width: 3.4, height: 2.15, depth: 2.2, thickness: 0.12, hingeY: -1.1 } as const;
 /** Segundo monitor, à direita; `position` é o centro da tela. */
 export const MONITOR = { width: 2.5, height: 1.5, position: [1.95, -0.02, -0.15] as Vec3, yaw: -0.24 } as const;
+/** No mergulho, a placa do projeto em foco pousa na mesa, à esquerda do pé do monitor, em miniatura. */
+export const DOCK = { x: 1.05, z: -0.3, gap: 0.4, scale: 0.42 } as const;
 /** Inclinação do conjunto para o observador, para o teclado e a mesa aparecerem. */
 export const ROOT_TILT = 0.06;
 

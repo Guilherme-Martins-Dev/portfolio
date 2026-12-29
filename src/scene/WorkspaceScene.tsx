@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 import { technologies } from "@/content/technologies";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
 import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from "./chapters/chapters";
+import { createSwap, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, stepSwap, swapLook } from "./dive";
 import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introState } from "./intro";
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
+import { projectFocus } from "./project-focus";
+import { buttonRects, hitButton, projectScreenFor } from "./project-screen";
 import { createQualityGovernor } from "./quality";
 import { screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
 import { usePausa } from "./usePausa";
+import { useScreenPointer } from "./useScreenPointer";
 import { useScrollProgress } from "./useScrollProgress";
 import { buildWorkspace } from "./workspace-layout";
 import { createWorkspaceWorld, type Palette } from "./workspace-world";
@@ -27,6 +31,10 @@ declare global {
     __sceneChapter?: number;
     /** Posição Z da câmera; os testes conferem que a entrada só se aproxima. */
     __sceneCameraZ?: number;
+    /** Projeto desenhado no monitor; `undefined` fora do mergulho. */
+    __sceneProject?: string;
+    /** Centro de cada botão da tela, em px da janela, com a cena parada. */
+    __sceneButtons?: { x: number; y: number }[];
     /** Só nos testes: monta a cena mesmo sem placa de vídeo e não desiste dela. */
     __forceScene?: boolean;
   }
@@ -51,6 +59,9 @@ function readPalette(): Palette {
 /** Capítulos das seções presentes na página; fora da Home, a pose do Hero. */
 const activeChapters = (ids: readonly string[]): readonly SceneChapter[] =>
   ids.length > 0 ? chapters.filter((chapter) => ids.includes(chapter.id)) : [chapters[0]];
+
+/** Até esta distância de Projetos (em capítulos) os botões da tela respondem ao mouse. */
+const POINTER_RANGE = 0.15;
 
 /** Tempo para a cena aparecer ou sumir ao entrar e sair da Home. */
 const FADE_SECONDS = 0.4;
@@ -142,6 +153,31 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
     return () => observer.disconnect();
   }, [world, invalidate]);
+
+  // Mergulho em Projetos: o monitor mostra o projeto em foco e responde ao mouse.
+  const dive = diveActive(size.width, reducedMotion);
+  const swap = useRef(createSwap());
+  const drawnProject = useRef("");
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const buttonAt = useCallback(
+    (clientX: number, clientY: number) => {
+      const links = projectFocus.get()?.links ?? [];
+      const index = sceneScroll.chapters().indexOf(DIVE_CHAPTER);
+      if (links.length === 0 || !sceneScroll.visible() || Math.abs(smooth.current - index) > POINTER_RANGE) return null;
+      raycaster.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2), camera);
+      const point = world.screenUv(raycaster);
+      return point && hitButton(buttonRects(links.length), point.u, point.v);
+    },
+    [camera, raycaster, world],
+  );
+  const hovered = useScreenPointer({ buttonAt, active: dive, paused, invalidate });
+  useEffect(
+    () =>
+      projectFocus.subscribe(() => {
+        if (!paused.current && sceneScroll.visible()) invalidate();
+      }),
+    [invalidate, paused],
+  );
 
   // Parallax leve do cursor, só com mouse e sem movimento reduzido.
   useEffect(() => {
@@ -235,22 +271,46 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     window.__sceneChapter = smooth.current;
     const active = activeChapters(sceneScroll.chapters());
     const { a, b, t } = segmentState(smooth.current, active.length);
-    applyCamera(camera as THREE.PerspectiveCamera, poseFor(active[a], size.width, size.height), poseFor(active[b], size.width, size.height), t, enter.dolly);
+    const pose = (chapter: SceneChapter) =>
+      dive && chapter.id === DIVE_CHAPTER ? divePose(size.width, size.height) : poseFor(chapter, size.width, size.height);
+    applyCamera(camera as THREE.PerspectiveCamera, pose(active[a]), pose(active[b]), t, enter.dolly);
     window.__sceneCameraZ = camera.position.z;
     const { id } = active[t < 0.5 ? a : b];
-    const key = `${locale}:${id}`;
+    const focus = dive && id === DIVE_CHAPTER ? projectFocus.get() : null;
+    const font = () => getComputedStyle(document.body).fontFamily || "sans-serif";
+    const key = `${locale}:${id}:${focus ? "mergulho" : ""}`;
     if (key !== shown.current) {
       shown.current = key;
-      world.showScreens(screenFor(id, locale), getComputedStyle(document.body).fontFamily || "sans-serif");
+      world.showScreens(screenFor(id, locale), font());
+      swap.current = createSwap();
+      drawnProject.current = "";
     }
-    const state = lerpWorld(active[a].world, active[b].world, t);
+    if (focus) {
+      const due = stepSwap(swap.current, focus.slug, dt);
+      // Botão aceso ou link novo redesenham o mesmo projeto na hora, sem transição.
+      const look = `${focus.slug}:${hovered.current}:${JSON.stringify(focus.links)}`;
+      if (due || (swap.current.shown === focus.slug && look !== drawnProject.current)) {
+        drawnProject.current = look;
+        const project = projectScreenFor(focus.slug, locale);
+        if (project) world.showProject(project, focus.links, hovered.current, font());
+      }
+      if (swap.current.clock < 1) settled = false;
+    }
+    window.__sceneProject = focus ? swap.current.shown : undefined;
+    const state = dive ? diveLerpWorld(active[a], active[b], t) : lerpWorld(active[a].world, active[b].world, t);
     setPresence(gl.domElement, state.presence * fade.current * enter.opacity);
     world.update({
       ...state,
       intro: enter,
+      monitorLook: focus ? swapLook(swap.current) : { opacity: 1, reveal: 1 },
       pointerX: p.x,
       pointerY: p.y,
     });
+
+    window.__sceneButtons =
+      settled && focus
+        ? world.buttonPoints(focus.links.length, camera).map(({ x, y }) => ({ x: x * size.width, y: y * size.height }))
+        : undefined;
 
     idle.current = settled || paused.current;
     if (!settled && !paused.current) invalidate();

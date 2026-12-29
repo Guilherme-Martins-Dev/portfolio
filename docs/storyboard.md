@@ -11,17 +11,21 @@ Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (
 | Seção | Câmera | Notebook | Monitor | Presença |
 |---|---|---|---|---|
 | `#hero` | mesa inteira, à direita do texto | nome e tecnologias | indicadores | 100% |
-| `#about` | aproxima do notebook pela esquerda | áreas de foco | indicadores | 45% |
-| `#experience` | vai ao monitor | nome e tecnologias | itens de experiência | 65% |
-| `#projects` | recua | nome e tecnologias | um projeto por vez | 30% |
-| `#events` | vista do lado da planta | nome e tecnologias | eventos | 55% |
-| `#contact` | fecha no notebook; tampa e placas se recolhem | nome e tecnologias | chamada de contato | 80% |
+| `#about` | aproxima do notebook pela esquerda | áreas de foco | indicadores | 100% |
+| `#experience` | vai ao monitor | nome e tecnologias | itens de experiência | 100% |
+| `#projects` | entra no monitor (mergulho) | fechado | o projeto em foco | 100% |
+| `#events` | vista do lado da planta | nome e tecnologias | eventos | 100% |
+| `#contact` | recua para a mesa; as placas se recolhem um pouco | nome e tecnologias | chamada de contato | 100% |
 
-- Seção sem dados repete as telas do Hero. As telas seguem o idioma da página e tudo o que mostram está no HTML.
+- **Mergulho em Projetos** (a partir de 1024 px, com movimento permitido e WebGL): os cards ficam numa coluna, cada um com perto de uma tela de altura. O card mais perto do meio da janela fica em foco e o monitor mostra o mesmo projeto: caminho, posição, nome, resumo, status, tecnologias, equipe e o fluxo (campo `flow`), só o que estiver cadastrado. Na troca, o conteúdo some em 90 ms e uma linha ciano revela o novo em 210 ms. Cada link do card vira um botão clicável na tela; sem link, sem botão. Fora do mergulho, a câmera recua e a cena fica a 30%.
+- **Pendências do mergulho:** `TODO(guilherme)`: links de repositório e demo, estudos de caso, conferir os passos de cada `flow` e a situação do NeuroSim 3D.
+- **Entrada** (1,4 s, depois dos modelos ou de 1,2 s de espera): a mesa emerge, a câmera se aproxima, a tampa abre, as telas e a luminária acendem e as placas saem. Quem chega fora do Hero vê só o esmaecer.
+- Seção sem conteúdo não existe na página, e a cena pula o capítulo dela. As telas seguem o idioma da página e tudo o que mostram está no HTML.
 - A cena só desenha quando algo muda (`frameloop="demand"`): scroll, entrada, cursor, tema, idioma ou chegada de um modelo.
 - A partir de 1280 px há um indicador lateral com um link por seção.
-- **Movimento reduzido:** sem entrada animada nem parallax; a câmera salta de capítulo em capítulo.
-- **Celular (< 768 px):** só o notebook e o tampo em código, com as placas; nenhum modelo é baixado.
+- Fora da Home a cena some e para de desenhar; quem começa por outra página só baixa o 3D ao entrar na Home.
+- **Movimento reduzido:** sem entrada animada, mergulho nem parallax; a câmera salta de capítulo em capítulo.
+- **Celular (< 768 px):** só o notebook e o tampo em código, com as placas, e só no Hero; nenhum modelo é baixado.
 - **Sem WebGL, ou WebGL sem placa de vídeo:** imagem estática da mesa (`public/scene/`, gerada por `scripts/render-poster.mjs`).
 - **Orçamento:** modelos somam no máximo 1,5 MB (hoje 544 KB) e chegam depois da cena básica.
 

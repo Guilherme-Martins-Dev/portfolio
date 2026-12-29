@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Sem WebGL, ou com WebGL só no processador, a cena vira uma imagem estática: nenhum canvas.
 
+// O navegador destes testes desenha tudo no processador: com outros testes em paralelo, cada passo demora.
+test.describe.configure({ timeout: 90_000 });
+
 test.use({
   launchOptions: {
     executablePath: process.env.PW_CHROMIUM_PATH || undefined,
@@ -13,8 +16,8 @@ async function expectImage(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/pt");
   const image = page.locator("[data-scene-fallback] img:visible");
-  await expect(image).toHaveCount(1, { timeout: 10_000 });
-  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(image).toHaveCount(1, { timeout: 20_000 });
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 20_000 }).toBeGreaterThan(0);
   await expect(page.locator("canvas")).toHaveCount(0);
 }
 
@@ -37,4 +40,23 @@ test("com WebGL emulado no processador, também mostra a imagem", async ({ page 
     return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
   });
   expect(renderer).toContain("SwiftShader");
+});
+
+test("sem cena, Projetos fica na coluna de cards de sempre, sem espaço vazio", async ({ page }) => {
+  await expectImage(page);
+  await expect(page.locator("html[data-no-scene]")).toHaveCount(1);
+  const items = await page.locator("#projects article[data-slug]").evaluateAll((nodes) =>
+    nodes.map((node) => ({ card: node.getBoundingClientRect().height, item: node.closest("li")!.getBoundingClientRect().height })),
+  );
+  expect(items.length).toBeGreaterThan(1);
+  for (const { card, item } of items) expect(item - card).toBeLessThan(2);
+  await expect(page.locator("[data-focused]")).toHaveCount(0);
+});
+
+test("sem cena, abrir direto em #contact mostra Contato", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/pt#contact");
+  await expect(page.locator("html[data-no-scene]")).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  await expect(page.locator("section#contact h2")).toBeInViewport();
 });

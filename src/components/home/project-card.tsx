@@ -19,6 +19,9 @@ const linkClass =
  * `translateZ`) só existe com `motion-safe`, em dispositivos com hover; com movimento reduzido o
  * hover/foco muda só a borda. Card sem nenhum link não reage ao hover: não há para onde ir. A stack
  * e os links ficam sempre no HTML, nunca só no hover.
+ * No mergulho em Projetos (variante `dive`), o card em foco (`data-focused`, escrito pela rolagem)
+ * ganha borda e brilho; os outros só um fundo mais leve. `data-slug` e `data-screen-*` são o que a
+ * tela do monitor lê para espelhar o card.
  * `headingLevel`: h4 na Home (dentro de "Projetos" > grupo), h2 na página /projetos.
  */
 export function ProjectCard({ project, headingLevel = 4 }: { project: Project; headingLevel?: 2 | 3 | 4 }) {
@@ -31,8 +34,8 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
   const titleId = `projeto-${project.slug}-titulo`;
 
   const external = [
-    !project.confidential && project.links.repository && { label: t("repository"), href: project.links.repository },
-    project.links.demo && { label: t("demo"), href: project.links.demo },
+    !project.confidential && project.links.repository && { kind: "repository", label: t("repository"), href: project.links.repository },
+    project.links.demo && { kind: "demo", label: t("demo"), href: project.links.demo },
   ].filter((link) => !!link);
 
   const interactive = !!caseStudy || external.length > 0;
@@ -42,8 +45,10 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
       <article
         aria-labelledby={titleId}
         data-project-card
+        data-slug={project.slug}
         className={cn(
           "group/card flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground",
+          "dive:h-auto dive:not-data-focused:bg-card/60 data-focused:border-ring data-focused:shadow-[0_0_32px_-12px_var(--glow)]",
           interactive && interactiveClass,
         )}
       >
@@ -62,6 +67,17 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
 
         <p className="text-muted-foreground">{project.summary[locale]}</p>
 
+        {project.flow && (
+          <ol aria-label={t("flow")} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            {project.flow.map((step, index) => (
+              <li key={step.pt} className="flex items-center gap-2">
+                {index > 0 && <span aria-hidden="true" className="text-link">→</span>}
+                {step[locale]}
+              </li>
+            ))}
+          </ol>
+        )}
+
         {project.confidential && <p className="font-mono text-xs text-muted-foreground">{t("confidential")}</p>}
 
         {stack.length > 0 && (
@@ -78,16 +94,16 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
           <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-2 pt-2 text-sm">
             {caseStudy && (
               <li>
-                <Link href={{ pathname: "/projetos/[slug]", params: { slug: project.slug } }} className={linkClass}>
-                  {t("caseStudy")}
+                <Link href={{ pathname: "/projetos/[slug]", params: { slug: project.slug } }} className={linkClass} data-screen-link="caseStudy">
+                  <span data-screen-label>{t("caseStudy")}</span>
                   <span className="sr-only">: {project.title}</span>
                 </Link>
               </li>
             )}
             {external.map((link) => (
               <li key={link.href}>
-                <a href={link.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                  {link.label}
+                <a href={link.href} target="_blank" rel="noopener noreferrer" className={linkClass} data-screen-link={link.kind}>
+                  <span data-screen-label>{link.label}</span>
                   <span className="sr-only">: {project.title}</span>
                 </a>
               </li>

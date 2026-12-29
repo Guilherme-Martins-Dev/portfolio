@@ -75,6 +75,7 @@ export function lerpWorld(a: WorldState, b: WorldState, t: number): WorldState {
     glow: lerp(a.glow, b.glow, t),
     lid: lerp(a.lid, b.lid, t),
     presence: lerp(a.presence, b.presence, t),
+    focus: lerp(a.focus, b.focus, t),
   };
 }
 

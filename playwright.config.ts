@@ -9,7 +9,7 @@ const baseURL = `http://localhost:${PORT}`;
 const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 const channel = process.env.PW_CHANNEL || undefined;
 
-const SCENE_SPEC = /scene\.spec\.ts$/;
+const SCENE_SPEC = /(scene|project-dive)\.spec\.ts$/;
 // Os testes que não são da cena rodam sem WebGL: o 3D no processador atrasa rolagem e teclado.
 const withoutWebGL = { executablePath, args: ["--disable-3d-apis"] };
 
@@ -33,7 +33,7 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], reducedMotion: "reduce", launchOptions: withoutWebGL },
     },
     // A cena roda sozinha, um teste por vez e com prazo maior: sem placa de vídeo (CI) ela é
-    // desenhada pelo processador. O próprio arquivo liga `__forceScene`, para nada ser pulado.
+    // desenhada pelo processador. Os próprios arquivos ligam `__forceScene`, para nada ser pulado.
     {
       name: "cena",
       testMatch: SCENE_SPEC,

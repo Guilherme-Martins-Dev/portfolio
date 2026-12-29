@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { routing } from "@/i18n/routing";
 import { SceneFallback } from "./SceneFallback";
@@ -31,6 +31,30 @@ function hasWebGL(): boolean {
   }
 }
 
+/** O que a pessoa está lendo: o card em foco ou a seção sob o meio da janela. */
+function readingAnchor(): Element | undefined {
+  const middle = window.innerHeight / 2;
+  return [...document.querySelectorAll("article[data-focused], main section[id]")].find((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return top <= middle && bottom >= middle;
+  });
+}
+
+/**
+ * Sem cena não há mergulho: Projetos volta à grade (variante `dive` do CSS). A altura da página muda,
+ * então o que estava sendo lido volta para o mesmo lugar da janela.
+ */
+function leaveDive() {
+  const root = document.documentElement;
+  if (root.hasAttribute("data-no-scene")) return;
+  const anchor = window.scrollY > 0 ? readingAnchor() : undefined;
+  const before = anchor?.getBoundingClientRect().top;
+  root.setAttribute("data-no-scene", "");
+  if (!anchor || before === undefined) return;
+  const shift = anchor.getBoundingClientRect().top - before;
+  if (shift !== 0) window.scrollBy({ top: shift, behavior: "instant" });
+}
+
 /**
  * Camada fixa atrás do conteúdo, montada uma vez no layout. Sempre mostra o fundo 2D (gradiente
  * com os tokens da marca): é o fallback sem WebGL e também o placeholder enquanto a cena carrega,
@@ -45,8 +69,11 @@ export function SceneLayer() {
 
   useEffect(() => {
     if (!isHome) return;
-    // A detecção roda no callback (não direto no efeito) e só então decide: cena ou fallback 2D.
-    const start = () => (hasWebGL() ? setReady(true) : setFailed(true));
+    // A detecção é imediata, para o layout de Projetos se decidir antes de ser visto; o resto espera a
+    // página ficar ociosa.
+    const supported = hasWebGL();
+    if (!supported) leaveDive();
+    const start = () => (supported ? setReady(true) : setFailed(true));
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(start, { timeout: 2000 });
       return () => window.cancelIdleCallback(id);
@@ -55,13 +82,18 @@ export function SceneLayer() {
     return () => window.clearTimeout(id);
   }, [isHome]);
 
+  const lose = useCallback(() => {
+    leaveDive();
+    setFailed(true);
+  }, []);
+
   return (
     <div
       aria-hidden="true"
       data-scene-layer
       className="scene-backdrop pointer-events-none fixed inset-0 -z-10"
     >
-      {ready && !failed && <SceneCanvas onLost={() => setFailed(true)} route={pathname} />}
+      {ready && !failed && <SceneCanvas onLost={lose} route={pathname} />}
       {failed && isHome && <SceneFallback />}
       <div className="scene-shade absolute inset-0" />
     </div>

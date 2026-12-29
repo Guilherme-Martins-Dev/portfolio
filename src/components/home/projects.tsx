@@ -10,7 +10,8 @@ import { ProjectCard } from "./project-card";
 /**
  * Projetos (storyboard §4): todos os concluídos e, na subseção "Em desenvolvimento" (D06), os
  * destaques. Subseção sem projeto não aparece. No computador é uma coluna à esquerda, para nenhum
- * card ficar sobre a cena.
+ * card ficar sobre a cena. No mergulho (variante `dive`), cada card ocupa perto de uma tela de altura
+ * e o monitor da cena mostra o que está em foco.
  */
 export function Projects() {
   const t = useTranslations("Sections");
@@ -41,7 +42,7 @@ function ProjectGroup({ id, title, projects }: { id: string; title: string; proj
       <h3 id={id} className="font-mono text-sm uppercase tracking-wide text-muted-foreground">
         {title}
       </h3>
-      <ul aria-labelledby={id} className="grid gap-6 md:grid-cols-2 lg:max-w-lg lg:grid-cols-1">
+      <ul aria-labelledby={id} className="grid gap-6 md:grid-cols-2 lg:max-w-lg lg:grid-cols-1 dive:max-w-[40%] dive:*:flex dive:*:min-h-[80svh] dive:*:flex-col dive:*:justify-center">
         {projects.map((project) => (
           <ProjectCard key={project.slug} project={project} />
         ))}

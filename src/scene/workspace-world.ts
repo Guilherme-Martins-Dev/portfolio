@@ -1,17 +1,18 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-import type { WorldState } from "./chapters/chapters";
+import type { Vec3, WorldState } from "./chapters/chapters";
 import type { IntroState } from "./intro";
 import { createMonitor } from "./monitor";
 import { createNotebook, roundedSlab } from "./notebook";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
-import { lerpVec3 } from "./progress";
+import { lerp, lerpVec3 } from "./progress";
+import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { Screens } from "./screen-content";
-import { editorTexture, panelTexture } from "./screen-texture";
+import { editorTexture, panelTexture, projectTexture } from "./screen-texture";
 import { createShadows } from "./shadow";
 import { labelTexture, logoTexture } from "./textures";
-import { DESK, MONITOR, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
+import { DESK, DOCK, MONITOR, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
 
 /**
  * O mundo 3D do Digital Workspace, fora do React: dono de todas as geometrias, materiais e
@@ -34,6 +35,8 @@ export type Palette = {
 export type FrameInput = WorldState & {
   /** Fases da entrada ao montar: tampa, luzes e placas. */
   intro: IntroState;
+  /** Conteúdo do monitor durante a troca de projeto; fora dela, `{ opacity: 1, reveal: 1 }`. */
+  monitorLook: { opacity: number; reveal: number };
   /** Cursor normalizado, -1 a 1 (já suavizado). */
   pointerX: number;
   pointerY: number;
@@ -48,8 +51,14 @@ const LAMP_LIGHT = [2.55, 1.3, -0.55] as const;
 type Slot = {
   panel: WorkspacePanel;
   group: THREE.Group;
+  body: THREE.Mesh;
+  outline: THREE.LineSegments;
   face: THREE.MeshBasicMaterial;
+  /** Tecnologia do projeto em foco: continua visível no mergulho. */
+  highlighted: boolean;
 };
+
+const MONITOR_ASPECT = (MONITOR.width - 0.12) / (MONITOR.height - 0.12);
 
 export type WorkspaceWorld = ReturnType<typeof createWorkspaceWorld>;
 
@@ -64,6 +73,9 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   // Blocos foscos e baratos de compilar, para as tecnologias lerem como objetos.
   const block = keep(new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.4, metalness: 0.15, envMapIntensity: 0.55 }));
   const edge = keep(new THREE.LineBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
+  // Irmãos dos dois acima, para as placas fora do projeto em foco se apagarem no mergulho.
+  const blockAside = keep(block.clone());
+  const edgeAside = keep(edge.clone());
   const tint = new THREE.Color();
 
   // Luz: ambiente e principal do tema, quente da luminária, contraluz ciano e roxo e o brilho das telas.
@@ -112,7 +124,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     group.add(faceMesh);
 
     root.add(group);
-    return { panel, group, face };
+    return { panel, group, body, outline, face, highlighted: false };
   });
 
   // --- Digital Workspace: mesa, notebook, monitor e sombras ---
@@ -132,6 +144,12 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   let stage: THREE.Scene | null = null;
   const reflect = () => {
     if (stage && palette) stage.environmentIntensity = palette.dark ? 0.35 : 0.4;
+  };
+  const swapMap = (material: THREE.MeshBasicMaterial, texture: THREE.Texture) => {
+    material.map?.dispose();
+    material.map = texture;
+    material.visible = true;
+    material.needsUpdate = true;
   };
   let disposed = false;
   // Intensidades do tema, antes de a entrada acender as luzes.
@@ -160,14 +178,30 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     /** Escreve o conteúdo nas duas telas; a textura anterior é liberada na troca. */
     showScreens({ notebook: code, monitor: panel }: Screens, fontFamily: string) {
       if (disposed) return;
-      const swap = (material: THREE.MeshBasicMaterial, texture: THREE.Texture) => {
-        material.map?.dispose();
-        material.map = texture;
-        material.visible = true;
-        material.needsUpdate = true;
-      };
-      swap(notebook.screen, editorTexture(code, (NOTEBOOK.width - 0.26) / (NOTEBOOK.height - 0.26)));
-      swap(monitor.screen, panelTexture(panel, (MONITOR.width - 0.12) / (MONITOR.height - 0.12), fontFamily));
+      swapMap(notebook.screen, editorTexture(code, (NOTEBOOK.width - 0.26) / (NOTEBOOK.height - 0.26)));
+      swapMap(monitor.screen, panelTexture(panel, MONITOR_ASPECT, fontFamily));
+    },
+
+    /** Mergulho: o projeto em foco no monitor, com um botão por link do card. */
+    showProject(project: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, fontFamily: string) {
+      if (disposed) return;
+      swapMap(monitor.screen, projectTexture(project, buttons, hovered, MONITOR_ASPECT, fontFamily));
+      for (const slot of slots) slot.highlighted = project.techIds.includes(slot.panel.techId);
+    },
+
+    /** Ponto do monitor atingido pelo raio, em frações da tela (origem no alto, à esquerda). */
+    screenUv(raycaster: THREE.Raycaster) {
+      const uv = raycaster.intersectObject(monitor.content, false)[0]?.uv;
+      return uv ? { u: uv.x, v: 1 - uv.y } : null;
+    },
+
+    /** Centro de cada botão da tela, em frações da janela. */
+    buttonPoints(count: number, camera: THREE.Camera) {
+      return buttonRects(count).map(({ x, y, w, h }) => {
+        const point = new THREE.Vector3((x + w / 2 - 0.5) * (MONITOR.width - 0.12), (0.5 - y - h / 2) * (MONITOR.height - 0.12), 0);
+        monitor.content.localToWorld(point).project(camera);
+        return { x: (point.x + 1) / 2, y: (1 - point.y) / 2 };
+      });
     },
 
     /** Desenha as faces das placas: logos (assíncronos) e nomes. `onReady` pede um quadro. */
@@ -214,6 +248,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     setPalette(next: Palette) {
       palette = next;
       block.color.copy(next.glass);
+      blockAside.color.copy(next.glass);
       notebook.setPalette(next);
       monitor.setPalette(next);
       // No claro, luz de dia vinda de um lado: o ambiente fica baixo para as peças terem contraste.
@@ -230,28 +265,44 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
 
     update(input: FrameInput) {
       const { intro } = input;
-      slots.forEach(({ panel, group }, index) => {
+      const aside = 1 - input.focus;
+      let docked = 0;
+      slots.forEach(({ panel, group, body, outline, highlighted }, index) => {
         const out = intro.tile(index, slots.length);
         // Antes de sair, a placa não existe: a pilha apareceria atrás da tampa ainda fechada.
-        group.visible = out > 0;
-        group.position.set(...lerpVec3(panel.stack, panel.home, input.spread * out));
+        group.visible = out > 0 && (highlighted || aside > 0);
+        body.material = highlighted ? block : blockAside;
+        outline.material = highlighted ? edge : edgeAside;
+        const place = lerpVec3(panel.stack, panel.home, input.spread * out);
+        const dock = highlighted ? input.focus : 0;
+        const seat: Vec3 = [DOCK.x - DOCK.gap * (highlighted ? docked++ : 0), DESK.y + (panel.size[1] * DOCK.scale) / 2, DOCK.z];
+        group.position.set(...lerpVec3(place, seat, dock));
+        group.scale.setScalar(lerp(1, DOCK.scale, dock));
       });
       lamp.intensity = lampPower * intro.power;
       screens.intensity = screensPower * intro.power;
 
-      root.rotation.y = input.turn + input.pointerX * 0.12;
-      root.rotation.x = ROOT_TILT + input.pointerY * 0.04;
+      root.rotation.y = input.turn + input.pointerX * 0.12 * aside;
+      root.rotation.x = ROOT_TILT + input.pointerY * 0.04 * aside;
       notebook.setLid(input.lid * intro.lid);
 
       if (!palette) return;
       tint.copy(palette.cyan).lerp(palette.purple, input.hue);
       edge.color.copy(tint);
       edge.opacity = palette.dark ? 0.35 + 0.6 * input.glow : 0.3 + 0.5 * input.glow;
+      edgeAside.color.copy(tint);
+      edgeAside.opacity = edge.opacity * aside;
       notebook.setLook(tint, input.glow, intro.power);
-      monitor.setLook(input.glow, intro.power);
+      monitor.setLook(input.glow, intro.power, input.monitorLook.opacity);
+      monitor.setReveal(input.monitorLook.reveal);
       shadows.setOpacity(palette.dark ? 0.6 : 0.42);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3);
-      for (const { face } of slots) face.opacity = 0.7 + 0.25 * input.glow;
+      blockAside.opacity = block.opacity * aside;
+      // A placa do projeto some e volta junto com a tela, na troca de projeto.
+      const shown = input.monitorLook.opacity * input.monitorLook.reveal;
+      block.opacity *= shown;
+      edge.opacity *= shown;
+      for (const { face, highlighted } of slots) face.opacity = (0.7 + 0.25 * input.glow) * (highlighted ? shown : aside);
     },
 
     dispose() {

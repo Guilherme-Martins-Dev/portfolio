@@ -81,6 +81,8 @@
     "completed": "Concluídos",
     "inProgress": "Em desenvolvimento",
     "stack": "Tecnologias",
+    "flow": "Fluxo",
+    "team": "Equipe: {count}",
     "caseStudy": "Ler o estudo de caso",
     "repository": "Repositório",
     "demo": "Ver online",

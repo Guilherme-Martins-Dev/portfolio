@@ -5,6 +5,7 @@ import { defineCollection, projectSchema } from "@/lib/schemas";
 // Fonte: docs/pesquisa/02-conteudo.md §2.3 (só o que é público). Datas, links e stack completa
 // ainda não estão documentados no repositório e por isso ficam ausentes (não aparecem no site).
 // TODO(guilherme): para cada projeto, informar início/fim, links (repositório, demo) e a stack completa.
+// TODO(guilherme): conferir os passos e a ordem de `flow`; o NeuroSim 3D fica sem fluxo até haver um.
 // TODO(guilherme): o "Portfólio para cliente" só entra com autorização do cliente.
 export const projects = defineCollection("projects", z.array(projectSchema), [
   {
@@ -18,6 +19,11 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     featured: true,
     technologies: ["moodle"],
     teamSize: 8,
+    flow: [
+      { pt: "prova .docx", en: ".docx exam" },
+      { pt: "IA", en: "AI" },
+      { pt: "Moodle", en: "Moodle" },
+    ],
   },
   {
     slug: "neurosim-3d",
@@ -40,6 +46,11 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     // TODO(guilherme): o projeto está no ar; informar o link da demo.
     status: "concluido",
     featured: true,
+    flow: [
+      { pt: "QR Code", en: "QR code" },
+      { pt: "diagnóstico de IA", en: "AI diagnosis" },
+      { pt: "telão", en: "big screen" },
+    ],
   },
   {
     slug: "chatbot-whatsapp-lead-intelligence",
@@ -52,6 +63,11 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     featured: true,
     confidential: true,
     technologies: ["whatsapp"],
+    flow: [
+      { pt: "WhatsApp", en: "WhatsApp" },
+      { pt: "chatbot", en: "chatbot" },
+      { pt: "painel de leads", en: "lead dashboard" },
+    ],
   },
   {
     slug: "bancada-4wd",
