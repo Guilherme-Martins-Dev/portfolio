@@ -18,6 +18,10 @@ const allPages = [
 const isVisible = (page: (typeof allPages)[number]) => visible.some((href) => page.pt === `/pt${href}`);
 const pages = allPages.filter(isVisible);
 
+test("/favicon.ico existe, para quando a primeira página aberta é um 404", async ({ request }) => {
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+});
+
 test("página sem conteúdo responde 404 nos dois idiomas", async ({ request }) => {
   for (const page of allPages.filter((page) => !isVisible(page))) {
     for (const path of [page.pt, page.en]) expect((await request.get(path)).status(), path).toBe(404);
