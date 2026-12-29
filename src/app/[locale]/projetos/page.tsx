@@ -14,6 +14,7 @@ export default async function ProjectsPage() {
   const list = sortProjects(projects).map((project) => ({
     slug: project.slug,
     status: project.status,
+    languages: project.languages,
     technologies: project.technologies,
     card: <ProjectCard key={project.slug} project={project} headingLevel={2} />,
   }));

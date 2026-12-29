@@ -5,12 +5,12 @@ import { getVisibleCaseStudies } from "@/lib/case-studies";
 import { getVisiblePages } from "@/lib/home-data";
 import { buildSitemap, siteUrl } from "@/lib/seo";
 
-/** /sitemap.xml (#24): páginas com conteúdo e estudos de caso publicados, com hreflang em cada URL. */
+/** /sitemap.xml (#24): páginas com conteúdo e a ficha de cada projeto, com hreflang em cada URL. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const slugs = new Set(projects.map((p) => p.slug));
-  // Só estudos de projetos cadastrados: os outros dão 404 (ver caseStudyPage).
+  const studies = getVisibleCaseStudies();
   return buildSitemap(
-    getVisibleCaseStudies().filter((s) => slugs.has(s.slug)),
+    // Só o estudo de caso publicado traz data; estudo sem projeto cadastrado dá 404 e fica de fora.
+    projects.flatMap(({ slug }) => [{ slug }, ...studies.filter((study) => study.slug === slug)]),
     siteUrl(),
     ["/", ...getVisiblePages()],
   );

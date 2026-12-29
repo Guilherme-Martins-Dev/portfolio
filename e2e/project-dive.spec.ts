@@ -50,19 +50,14 @@ async function expectProject(page: Page, slug: string) {
   await expect(page.locator("article[data-focused]")).toHaveAttribute("data-slug", slug);
 }
 
-/** Nenhum projeto publicado tem link ainda: o teste põe um no primeiro card, como os de verdade. */
-async function withLink(page: Page) {
-  const [slug] = await slugs(page);
-  await page.locator(`article[data-slug="${slug}"]`).evaluate((node) => {
-    if (node.querySelector("[data-screen-link]")) return;
-    node.insertAdjacentHTML("beforeend", '<a data-screen-link="demo" href="#contact"><span data-screen-label>Ver online</span></a>');
-  });
+/** Põe o projeto no monitor e devolve o centro dos botões da tela, na ordem dos links do card. */
+async function screenButtons(page: Page, slug: string) {
   await scrollToProject(page, slug);
-  await page.mouse.wheel(0, 4);
   await expectProject(page, slug);
-  await expect.poll(() => page.evaluate(() => window.__sceneButtons?.length ?? 0), { timeout: 15_000 }).toBe(1);
-  const [button] = await page.evaluate(() => window.__sceneButtons!);
-  return { slug, button };
+  const links = await page.locator(`#projects:visible article[data-slug="${slug}"] [data-screen-link]`).count();
+  // Lidos na mesma ida à página: um quadro novo os apaga até a cena assentar.
+  const buttons = await page.waitForFunction((count) => window.__sceneButtons?.length === count && window.__sceneButtons, links, { timeout: 15_000 });
+  return (await buttons.jsonValue()) as { x: number; y: number }[];
 }
 
 const cursor = (page: Page) => page.evaluate(() => document.body.style.cursor);
@@ -150,29 +145,75 @@ test("abrir direto em #contact mostra Contato", async ({ page }) => {
   await expect(page.locator("section#contact:visible h2")).toBeInViewport();
 });
 
-test("clicar no botão da tela segue o link do card", async ({ page }) => {
+for (const [home, list] of [
+  ["/pt", "/pt/projetos"],
+  ["/en", "/en/projects"],
+]) {
+  test(`${home}: clicar na tela, no botão ou fora dele, abre a mesma ficha do card`, async ({ page }) => {
+    await page.goto(home);
+    await sceneReady(page);
+    const [slug] = await slugs(page);
+    const [button] = await screenButtons(page, slug);
+    await page.mouse.move(button.x, button.y);
+    await expect.poll(() => cursor(page)).toBe("pointer");
+    await page.mouse.click(button.x, button.y);
+    await expect(page).toHaveURL(new RegExp(`${list}/${slug}$`));
+
+    await page.goto(home);
+    await sceneReady(page);
+    const [again] = await screenButtons(page, slug);
+    await page.mouse.click(again.x, again.y - 150);
+    await expect(page).toHaveURL(new RegExp(`${list}/${slug}$`));
+  });
+}
+
+test("o botão GitHub da tela abre o repositório do projeto em outra aba", async ({ page, context }) => {
+  await context.route("https://github.com/**", (route) => route.fulfill({ body: "ok" }));
   await page.goto("/pt");
   await sceneReady(page);
-  const { button } = await withLink(page);
-  await page.mouse.move(button.x, button.y);
-  await expect.poll(() => cursor(page)).toBe("pointer");
+  const card = cards(page).filter({ has: page.locator('[data-screen-link="repository"]') }).first();
+  const href = (await card.locator('[data-screen-link="repository"]').getAttribute("href"))!;
+  const [, button] = await screenButtons(page, (await card.getAttribute("data-slug"))!);
+  const popup = context.waitForEvent("page");
   await page.mouse.click(button.x, button.y);
-  await expect(page).toHaveURL(/#contact$/);
+  expect((await popup).url()).toBe(href);
+  await expect(page).toHaveURL(/\/pt$/);
+});
+
+test("só com o teclado: Tab traz o projeto para a tela, Enter abre a ficha e Voltar devolve a rolagem", async ({ page }) => {
+  await page.goto("/pt");
+  await sceneReady(page);
+  const list = await slugs(page);
+  await scrollToProject(page, list[0]);
+  await cards(page).nth(0).locator("[data-sheet-link]").focus();
+  await page.keyboard.press("Tab");
+  await expectProject(page, list[1]);
+  await expect(cards(page).nth(1).locator("[data-sheet-link]")).toBeFocused();
+  const before = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/pt/projetos/${list[1]}$`));
+  await expect(page.locator("main h1:visible")).toHaveCount(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/pt$/);
+  await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(4);
 });
 
 test("elemento da página tem prioridade sobre a tela", async ({ page }) => {
   await page.goto("/pt");
   await sceneReady(page);
-  const { slug } = await withLink(page);
-  await page.locator(`article[data-slug="${slug}"] h4`).click();
+  const [slug] = await slugs(page);
+  await screenButtons(page, slug);
+  const box = (await cards(page).first().boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 60);
+  await page.waitForTimeout(200);
   expect(await cursor(page)).toBe("");
-  await expect(page).toHaveURL(/\/pt$/);
 });
 
 test("o cursor é limpo ao sair da Home e ao ligar Reduzir efeitos", async ({ page }) => {
   await page.goto("/pt");
   await sceneReady(page);
-  const { button } = await withLink(page);
+  const [slug] = await slugs(page);
+  const [button] = await screenButtons(page, slug);
   await page.mouse.move(button.x, button.y);
   await expect.poll(() => cursor(page)).toBe("pointer");
   // Pelo teclado, para o mouse continuar sobre o botão da tela.
@@ -183,8 +224,8 @@ test("o cursor é limpo ao sair da Home e ao ligar Reduzir efeitos", async ({ pa
   await expect.poll(() => shownProject(page)).toBeUndefined();
 
   await page.keyboard.press("Enter");
-  const again = await withLink(page);
-  await page.mouse.move(again.button.x, again.button.y);
+  const [again] = await screenButtons(page, slug);
+  await page.mouse.move(again.x, again.y);
   await expect.poll(() => cursor(page)).toBe("pointer");
   await page.getByRole("contentinfo").getByRole("link", { name: "Sobre", exact: true }).focus();
   await page.keyboard.press("Enter");

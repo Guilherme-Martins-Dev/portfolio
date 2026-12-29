@@ -46,7 +46,7 @@ export function computeStats(
   now: Date = new Date(),
 ): Stats {
   const techs = new Set([
-    ...input.projects.flatMap((p) => p.technologies),
+    ...input.projects.flatMap((p) => [...p.languages, ...p.technologies]),
     ...input.experience.flatMap((e) => e.technologies),
   ]);
 
@@ -84,7 +84,7 @@ export function toIndicators(stats: Stats): Indicator[] {
 
 /**
  * Áreas de foco da Sobre (D05): as áreas das tecnologias usadas em projetos e experiências mais as
- * declaradas no perfil, sem repetir e na ordem fixa do cadastro.
+ * declaradas no perfil, sem repetir e na ordem fixa do cadastro. Linguagem não é área de foco.
  */
 export function focusAreas(
   input: { projects: Project[]; experience: Experience[]; profile?: { areas: TechnologyArea[] } },
@@ -95,5 +95,5 @@ export function focusAreas(
     ...input.experience.flatMap((e) => e.technologies),
   ]);
   const areas = new Set([...technologies.filter((t) => used.has(t.id)).map((t) => t.area), ...(input.profile?.areas ?? [])]);
-  return technologyAreas.filter((area) => areas.has(area));
+  return technologyAreas.filter((area) => area !== "linguagem" && areas.has(area));
 }

@@ -1,7 +1,7 @@
 import { events, experience, profile, projects, studies, technologies } from "@/content";
 import { getContactConfig } from "@/features/contact/config";
 
-import { buildTimeline, contactLinks, hasDirectContact, heroContact, splitFeaturedProjects, technologyNames } from "./home-sections";
+import { buildTimeline, contactLinks, hasDirectContact, heroContact, splitFeaturedProjects, technologiesById } from "./home-sections";
 import { computeStats, focusAreas, toIndicators } from "./stats";
 import { visiblePages, visibleSections, type SitePage } from "./visibility";
 
@@ -22,8 +22,8 @@ export function getHomeProjects() {
   return splitFeaturedProjects(projects);
 }
 
-export function getProjectTechnologies(ids: string[]) {
-  return technologyNames(ids, technologies);
+export function getTechnologies(ids: string[]) {
+  return technologiesById(ids, technologies);
 }
 
 export function getTimeline() {
@@ -61,8 +61,4 @@ export function getVisiblePages() {
 /** Página sem conteúdo responde 404 e fica fora do menu, do rodapé e do sitemap. */
 export function isPageVisible(pathname: SitePage) {
   return getVisiblePages().includes(pathname);
-}
-
-export function getTechnologyNames() {
-  return technologies.map((tech) => tech.name);
 }

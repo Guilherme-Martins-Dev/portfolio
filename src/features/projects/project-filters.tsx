@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export type FilterableProject = {
   slug: string;
   status: ProjectStatus;
+  languages: string[];
   technologies: string[];
   /** Card já renderizado no servidor (um <li>). */
   card: ReactNode;

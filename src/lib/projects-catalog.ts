@@ -1,4 +1,5 @@
 import type { CaseStudy, CaseStudyLocale } from "./case-studies";
+import { projectTechIds } from "./home-sections";
 import type { Project, ProjectStatus, Technology } from "./schemas";
 
 /**
@@ -19,7 +20,7 @@ export type ProjectFilters = {
 /** Opções de filtro que de fato reduzem a lista: nenhum filtro aponta para uma lista vazia de saída. */
 export function projectFilters(projects: Project[], technologies: Technology[]): ProjectFilters {
   const statuses = STATUS_ORDER.filter((s) => projects.some((p) => p.status === s));
-  const used = new Set(projects.flatMap((p) => p.technologies));
+  const used = new Set(projects.flatMap(projectTechIds));
   return {
     statuses,
     technologies: technologies
@@ -29,16 +30,18 @@ export function projectFilters(projects: Project[], technologies: Technology[]):
   };
 }
 
+type Filterable = Pick<Project, "status" | "languages" | "technologies">;
+
 export type ProjectQuery = { status?: ProjectStatus; technology?: string };
 
 /** Um projeto passa quando atende a todos os filtros escolhidos (filtro ausente = qualquer valor). */
-export function matchesQuery(project: Pick<Project, "status" | "technologies">, query: ProjectQuery): boolean {
+export function matchesQuery(project: Filterable, query: ProjectQuery): boolean {
   if (query.status && project.status !== query.status) return false;
-  if (query.technology && !project.technologies.includes(query.technology)) return false;
+  if (query.technology && !projectTechIds(project).includes(query.technology)) return false;
   return true;
 }
 
-export function filterProjects<T extends Pick<Project, "status" | "technologies">>(projects: T[], query: ProjectQuery): T[] {
+export function filterProjects<T extends Filterable>(projects: T[], query: ProjectQuery): T[] {
   return projects.filter((p) => matchesQuery(p, query));
 }
 
@@ -55,7 +58,7 @@ export type ResolvedCaseStudy = {
 
 /**
  * Estudo de caso do idioma atual; sem ele, o do outro idioma, marcado como fallback.
- * `studies` já deve vir sem os rascunhos (ver getCaseStudies). Sem nenhum dos dois: undefined (404).
+ * `studies` já deve vir sem os rascunhos (ver getCaseStudies). Sem nenhum dos dois: undefined.
  */
 export function resolveCaseStudy(
   slug: string,
@@ -68,20 +71,43 @@ export function resolveCaseStudy(
   return other ? { study: other, fallback: true } : undefined;
 }
 
+export type ProjectLink = { kind: "repository" | "demo"; href: string };
+
+/** Links externos do projeto. O repositório de projeto confidencial nunca sai, mesmo que esteja cadastrado. */
+export function projectLinks({ confidential, links }: Pick<Project, "confidential" | "links">): ProjectLink[] {
+  return [
+    ...(links.repository && !confidential ? [{ kind: "repository" as const, href: links.repository }] : []),
+    ...(links.demo ? [{ kind: "demo" as const, href: links.demo }] : []),
+  ];
+}
+
+export type ProjectPage = {
+  project: Project;
+  /** Estudo de caso publicado, se houver (rascunho conta como inexistente em produção). */
+  resolved?: ResolvedCaseStudy;
+  /** Vizinhos na ordem de /projetos. */
+  previous?: Project;
+  next?: Project;
+};
+
 /**
- * Dados da página /projetos/[slug]: o projeto de projects.ts e o estudo de caso visível.
- * 404 (undefined) quando o slug não existe em projects.ts ou não tem estudo de caso publicado
- * em nenhum idioma (rascunho conta como inexistente em produção).
+ * Dados da ficha /projetos/[slug]. Todo projeto de projects.ts tem ficha, com ou sem estudo de caso:
+ * ela mostra só o que está cadastrado. Slug desconhecido: undefined (404).
  */
-export function caseStudyPage(
+export function projectPage(
   slug: string,
   locale: CaseStudyLocale,
   content: { projects: Project[]; studies: CaseStudy[] },
-): (ResolvedCaseStudy & { project: Project }) | undefined {
-  const project = content.projects.find((p) => p.slug === slug);
-  if (!project) return undefined;
-  const resolved = resolveCaseStudy(slug, locale, content.studies);
-  return resolved && { ...resolved, project };
+): ProjectPage | undefined {
+  const list = sortProjects(content.projects);
+  const index = list.findIndex((p) => p.slug === slug);
+  if (index === -1) return undefined;
+  return {
+    project: list[index],
+    resolved: resolveCaseStudy(slug, locale, content.studies),
+    previous: list[index - 1],
+    next: list[index + 1],
+  };
 }
 
 /**

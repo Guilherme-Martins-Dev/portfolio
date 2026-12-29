@@ -5,9 +5,10 @@ import { caseStudies } from "#site/content";
 import type { CaseStudy } from "./case-studies";
 import { getVisibleCaseStudies } from "./case-studies";
 import {
-  caseStudyPage,
   filterProjects,
   projectFilters,
+  projectLinks,
+  projectPage,
   resolveCaseStudy,
   sortProjects,
 } from "./projects-catalog";
@@ -20,6 +21,7 @@ const project = (slug: string, status: Project["status"], techs: string[] = []):
   status,
   featured: false,
   confidential: false,
+  languages: [],
   technologies: techs,
   links: {},
 });
@@ -65,6 +67,24 @@ describe("filtros da página /projetos", () => {
   });
 });
 
+describe("links do projeto", () => {
+  const links = { repository: "https://github.com/x/y", demo: "https://x.dev" };
+
+  it("código e demo, nesta ordem, só se cadastrados", () => {
+    expect(projectLinks({ confidential: false, links }).map(({ kind }) => kind)).toEqual(["repository", "demo"]);
+    expect(projectLinks({ confidential: false, links: {} })).toEqual([]);
+  });
+
+  it("projeto confidencial nunca mostra o repositório", () => {
+    expect(projectLinks({ confidential: true, links }).map(({ kind }) => kind)).toEqual(["demo"]);
+  });
+
+  it("só têm repositório os projetos de código público do dono", () => {
+    const withCode = projects.filter((p) => p.links.repository).map((p) => p.slug);
+    expect(withCode.toSorted()).toEqual(["mapa-rota-tonton", "moodle-tiles-liberacao-exata", "portfolio"]);
+  });
+});
+
 describe("estudo de caso por idioma", () => {
   it("usa o idioma atual quando existe", () => {
     const resolved = resolveCaseStudy("x", "en", [study("x", "pt"), study("x", "en")]);
@@ -84,17 +104,29 @@ describe("estudo de caso por idioma", () => {
     expect(resolveCaseStudy("x", "pt", [study("x", "pt", true)].filter((s) => !s.draft))).toBeUndefined();
   });
 
-  it("404 para slug fora de projects.ts, mesmo com MDX", () => {
+  it("todo projeto tem ficha, com ou sem estudo; slug fora de projects.ts dá 404, mesmo com MDX", () => {
     const content = { projects: sample, studies: [study("a", "pt"), study("zzz", "pt")] };
-    expect(caseStudyPage("zzz", "pt", content)).toBeUndefined();
-    expect(caseStudyPage("a", "en", content)).toMatchObject({ fallback: true, project: { slug: "a" } });
-    expect(caseStudyPage("b", "pt", content)).toBeUndefined();
+    expect(projectPage("zzz", "pt", content)).toBeUndefined();
+    expect(projectPage("a", "en", content)).toMatchObject({ resolved: { fallback: true }, project: { slug: "a" } });
+    const b = projectPage("b", "pt", content)!;
+    expect(b.project.slug).toBe("b");
+    expect(b.resolved).toBeUndefined();
+  });
+
+  it("os vizinhos seguem a ordem da lista de projetos", () => {
+    const neighbours = (slug: string) => {
+      const page = projectPage(slug, "pt", { projects: sample, studies: [] })!;
+      return [page.previous?.slug, page.next?.slug];
+    };
+    expect(neighbours("b")).toEqual([undefined, "a"]);
+    expect(neighbours("a")).toEqual(["b", "c"]);
+    expect(neighbours("c")).toEqual(["a", undefined]);
   });
 
   it("com o conteúdo real, todo estudo visível aponta para um projeto e abre nos dois idiomas", () => {
     for (const s of getVisibleCaseStudies(caseStudies)) {
       for (const locale of ["pt", "en"] as const) {
-        expect(caseStudyPage(s.slug, locale, { projects, studies: getVisibleCaseStudies() }), `${s.slug}/${locale}`).toBeDefined();
+        expect(projectPage(s.slug, locale, { projects, studies: getVisibleCaseStudies() }), `${s.slug}/${locale}`).toHaveProperty("resolved.study");
       }
     }
   });

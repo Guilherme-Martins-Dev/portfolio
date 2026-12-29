@@ -142,7 +142,7 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   const hasFlow = screen.flow.length > 0;
   const textWidth = (hasFlow ? width * 0.62 : right) - left;
   const bottom = buttons.length > 0 ? height * 0.78 : height - 30;
-  let y = hasFlow ? 190 : 220;
+  let y = hasFlow ? 190 : 205;
   const write = (lines: string[], font: string, color: string, step: number) => {
     context.font = font;
     context.fillStyle = color;
@@ -152,7 +152,7 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
       y += step;
     }
   };
-  const titleSize = hasFlow ? 84 : 128;
+  const titleSize = hasFlow ? 84 : 96;
   const titleFont = `700 ${titleSize}px ${fontFamily}`;
   context.font = titleFont;
   write(clampLines(context, screen.title, textWidth, 2), titleFont, INK, titleSize * 1.12);

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { technologies } from "@/content/technologies";
+import { projects, technologies } from "@/content";
 import type { Technology } from "@/lib/schemas";
 import { chapters, type Vec3 } from "./chapters/chapters";
 import { poseFor } from "./progress";
 import { projectPoint } from "./projection";
-import { buildWorkspace, DESK, MONITOR, NOTEBOOK, ROOT_TILT } from "./workspace-layout";
+import { buildWorkspace, DESK, MONITOR, NOTEBOOK, ROOT_TILT, sceneTechnologies } from "./workspace-layout";
 
 const sample: Technology[] = [
   { id: "react", name: "React", area: "frontend", logo: "/logos/react.svg" },
@@ -63,6 +63,19 @@ describe("buildWorkspace", () => {
   });
 });
 
+describe("sceneTechnologies", () => {
+  it("cabe numa camada, com os destaques e as mais usadas na Home", () => {
+    const chosen = sceneTechnologies(technologies, projects).map(({ id }) => id);
+    expect(chosen.length).toBeLessThanOrEqual(8);
+    expect(chosen.slice(0, 2)).toEqual(["moodle", "typescript"]);
+    expect(chosen).toContain("whatsapp");
+  });
+
+  it("nunca cria placa para tecnologia não cadastrada", () => {
+    expect(sceneTechnologies([], projects)).toEqual([]);
+  });
+});
+
 describe("enquadramento do Hero", () => {
   const hero = chapters[0];
   type Item = { id: string; home: Vec3; size: readonly [number, number]; yaw?: number };
@@ -87,7 +100,7 @@ describe("enquadramento do Hero", () => {
   };
 
   for (const [name, aspect] of [["1024×768", 4 / 3], ["1425×900", 1425 / 900], ["1440×900", 1.6], ["1280×720", 16 / 9], ["1920×897", 1920 / 897]] as const) {
-    const items: Item[] = [...screens, ...buildWorkspace(technologies)];
+    const items: Item[] = [...screens, ...buildWorkspace(sceneTechnologies(technologies, projects))];
     const pose = poseFor(hero, 1440, 1440 / aspect);
 
     it(`${name}: nada invade a coluna do texto nem sai da tela`, () => {

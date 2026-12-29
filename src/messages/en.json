@@ -60,6 +60,7 @@
     "more": "More about me"
   },
   "Areas": {
+    "linguagem": "Languages",
     "frontend": "Front-end",
     "backend": "Back-end",
     "ia": "Artificial Intelligence",
@@ -83,8 +84,9 @@
     "stack": "Technologies",
     "flow": "Flow",
     "team": "Team: {count}",
-    "caseStudy": "Read the case study",
-    "repository": "Repository",
+    "details": "View details",
+    "repository": "View code on GitHub",
+    "repositoryShort": "GitHub",
     "demo": "View live",
     "confidential": "Client project: private code",
     "viewAll": "See all projects ({count})"
@@ -129,7 +131,7 @@
     "clear": "Clear filters"
   },
   "CaseStudy": {
-    "breadcrumb": "Case study navigation",
+    "breadcrumb": "Project navigation",
     "back": "All projects",
     "role": "Role",
     "team": "Team",
@@ -139,7 +141,15 @@
     "language": {
       "pt": "Portuguese",
       "en": "English"
-    }
+    },
+    "code": "Code",
+    "codePublic": "Public, on GitHub",
+    "period": "Period",
+    "ongoing": "present",
+    "siblings": "Other projects",
+    "previous": "Previous project",
+    "next": "Next project",
+    "flow": "How it works"
   },
   "NotFound": {
     "title": "Page not found",

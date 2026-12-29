@@ -5,7 +5,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { DateRange } from "@/components/shared/date-range";
 import { TechList } from "@/components/shared/tech-list";
 import { experience } from "@/content";
-import { getProjectTechnologies, isPageVisible } from "@/lib/home-data";
+import { getTechnologies, isPageVisible } from "@/lib/home-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { sortExperience } from "@/lib/pages";
 
@@ -36,7 +36,7 @@ export default function ExperiencePage() {
             <h2 className="font-display text-3xl">{item.role[locale]}</h2>
             <p className="text-muted-foreground">{item.organization}</p>
             {item.description && <p className="max-w-2xl leading-relaxed">{item.description[locale]}</p>}
-            <TechList names={getProjectTechnologies(item.technologies)} label={tPages("technologies")} />
+            <TechList items={getTechnologies(item.technologies)} label={tPages("technologies")} />
           </li>
         ))}
       </ol>

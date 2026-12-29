@@ -73,7 +73,7 @@ function publishFocus(sections: Sections, active: boolean, hovered: HTMLElement 
   if (!card) return projectFocus.set(null);
   const links = [...card.querySelectorAll<HTMLElement>("[data-screen-link]")].map((link) => ({
     kind: link.dataset.screenLink as ScreenButton["kind"],
-    label: link.querySelector("[data-screen-label]")?.textContent ?? "",
+    label: link.dataset.screenLabel ?? "",
   }));
   projectFocus.set({ slug: card.dataset.slug!, links });
 }

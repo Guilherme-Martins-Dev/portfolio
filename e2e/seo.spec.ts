@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { projects } from "../src/content/projects";
 import { getVisiblePages } from "../src/lib/home-data";
 
 // SEO multilíngue (#24): os erros de hreflang não aparecem em lugar nenhum, então o teste lê o
@@ -80,6 +81,9 @@ test("sitemap.xml com alternates em cada URL", async ({ request }) => {
   const xml = await response.text();
   for (const entry of pages) {
     for (const path of [entry.pt, entry.en]) expect(xml).toMatch(new RegExp(`<loc>[^<]*${path}</loc>`));
+  }
+  for (const { slug } of projects) {
+    for (const path of [`/pt/projetos/${slug}`, `/en/projects/${slug}`]) expect(xml).toContain(`${path}</loc>`);
   }
   for (const entry of allPages.filter((page) => !publicPaths.includes(page.pt))) {
     for (const path of [entry.pt, entry.en]) expect(xml).not.toContain(`${path}</loc>`);

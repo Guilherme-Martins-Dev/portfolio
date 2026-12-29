@@ -9,7 +9,7 @@ const PAGE_ELEMENTS =
   "a, button, input, textarea, select, summary, article, header, footer, nav, dialog, [role='dialog'], h2, h3, p";
 
 type Options = {
-  /** Botão da tela sob o ponto da janela, ou `null`. */
+  /** Botão da tela sob o ponto da janela (fora dos botões, o da ficha), ou `null` fora da tela. */
   buttonAt: (clientX: number, clientY: number) => number | null;
   /** O mergulho vale nesta janela. */
   active: boolean;
@@ -18,8 +18,8 @@ type Options = {
 };
 
 /**
- * Mouse na tela do monitor: o botão sob o cursor acende e o clique aciona o link igual do card, então
- * destino, idioma e regras de confidencialidade continuam num lugar só. O canvas fica atrás da página
+ * Mouse na tela do monitor: o botão sob o cursor acende e o clique aciona o link igual do card; no resto
+ * da tela, abre a ficha. Assim destino, idioma e regras de confidencialidade continuam num lugar só. O canvas fica atrás da página
  * e não recebe eventos: quem escuta é a janela. Devolve o botão sob o cursor.
  */
 export function useScreenPointer({ buttonAt, active, paused, invalidate }: Options) {
