@@ -16,6 +16,13 @@ export const diveActive = (width: number, reducedMotion: boolean) => width >= DI
 export const nearestIndex = (centers: readonly number[], y: number) =>
   centers.reduce((best, center, index) => (best === -1 || Math.abs(center - y) < Math.abs(centers[best] - y) ? index : best), -1);
 
+/**
+ * Altura da página que está sendo lida: anda do primeiro ao último card enquanto a câmera está parada em
+ * Projetos (de `stop` a `leave`). Com cards juntos, o meio da janela pularia os das pontas.
+ */
+export const readingLine = (first: number, last: number, stop: number, leave: number, scrollY: number) =>
+  lerp(first, last, leave > stop ? clamp01((scrollY - stop) / (leave - stop)) : 0);
+
 const FOV = 40;
 /** Fração da largura da janela que o monitor ocupa, e quanto o centro dele fica à direita do meio. */
 const MONITOR_SHARE = 0.44;

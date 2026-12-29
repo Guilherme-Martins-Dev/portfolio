@@ -14,10 +14,35 @@ const cards = (page: Page) => page.locator("#projects:visible article[data-slug]
 const slugs = (page: Page) => cards(page).evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.slug!));
 const shownProject = (page: Page) => page.evaluate(() => window.__sceneProject);
 
-const center = (page: Page, slug: string) =>
-  page
-    .locator(`#projects:visible article[data-slug="${slug}"]`)
-    .evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+/** Rola a seção do começo ao fim, 40 px por vez, e devolve os projetos em foco, na ordem em que aparecem. */
+const focusByScroll = (page: Page, upwards = false) =>
+  page.evaluate(async (upwards) => {
+    const section = [...document.querySelectorAll<HTMLElement>("section#projects")].find((node) => node.getClientRects().length > 0)!;
+    const { top, bottom } = section.getBoundingClientRect();
+    const [from, to] = [top + window.scrollY - 64, bottom + window.scrollY - 64 - window.innerHeight * 0.55];
+    const seen: string[] = [];
+    const steps = Math.ceil((to - from) / 40);
+    for (let i = 0; i <= steps; i++) {
+      window.scrollTo({ top: upwards ? to - i * 40 : from + i * 40, behavior: "instant" });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const slug = document.querySelector<HTMLElement>("article[data-focused]")?.dataset.slug;
+      if (slug && slug !== seen.at(-1)) seen.push(slug);
+    }
+    return seen;
+  }, upwards);
+
+/** Rola até o projeto entrar em foco. */
+async function scrollToProject(page: Page, slug: string) {
+  await page.evaluate(async (slug) => {
+    const section = [...document.querySelectorAll<HTMLElement>("section#projects")].find((node) => node.getClientRects().length > 0)!;
+    const from = section.getBoundingClientRect().top + window.scrollY - 64;
+    for (let y = from; y < from + section.offsetHeight; y += 20) {
+      window.scrollTo({ top: y, behavior: "instant" });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (document.querySelector<HTMLElement>("article[data-focused]")?.dataset.slug === slug) return;
+    }
+  }, slug);
+}
 
 async function expectProject(page: Page, slug: string) {
   await expect.poll(() => shownProject(page), { timeout: 15_000, message: slug }).toBe(slug);
@@ -32,7 +57,7 @@ async function withLink(page: Page) {
     if (node.querySelector("[data-screen-link]")) return;
     node.insertAdjacentHTML("beforeend", '<a data-screen-link="demo" href="#contact"><span data-screen-label>Ver online</span></a>');
   });
-  await center(page, slug);
+  await scrollToProject(page, slug);
   await page.mouse.wheel(0, 4);
   await expectProject(page, slug);
   await expect.poll(() => page.evaluate(() => window.__sceneButtons?.length ?? 0), { timeout: 15_000 }).toBe(1);
@@ -42,43 +67,54 @@ async function withLink(page: Page) {
 
 const cursor = (page: Page) => page.evaluate(() => document.body.style.cursor);
 
-test("os cards ficam numa coluna à esquerda, espaçados, e o primeiro logo abaixo do título", async ({ page }) => {
-  await page.goto("/pt");
-  const boxes = await cards(page).evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const { top, bottom, right } = node.getBoundingClientRect();
-      return { right, middle: (top + bottom) / 2 };
-    }),
-  );
-  expect(boxes.length).toBeGreaterThan(1);
-  for (const [index, { right, middle }] of boxes.entries()) {
-    expect(right).toBeLessThanOrEqual(1280 * 0.46);
-    if (index > 0) expect(middle - boxes[index - 1].middle).toBeGreaterThanOrEqual(720 * 0.4);
-  }
-  const gaps = await page.locator("#projects:visible ul[aria-labelledby]").evaluateAll((lists) =>
-    lists.map((list) => {
-      const cards = [...list.querySelectorAll("article[data-slug]")].map((card) => card.getBoundingClientRect());
-      const title = list.previousElementSibling!.getBoundingClientRect();
-      return { first: cards[0].top - title.bottom, last: list.getBoundingClientRect().bottom - cards.at(-1)!.bottom };
-    }),
-  );
-  for (const { first, last } of gaps) {
-    expect(first).toBeLessThanOrEqual(40);
-    expect(last).toBeLessThanOrEqual(8);
-  }
-});
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 900 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`${viewport.width}×${viewport.height}: cards juntos à esquerda, e a rolagem passa por todos em ordem`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/pt");
+    const lists = await page.locator("#projects:visible ul[aria-labelledby]").evaluateAll((nodes) =>
+      nodes.map((list) => ({
+        title: list.previousElementSibling!.getBoundingClientRect().bottom,
+        cards: [...list.querySelectorAll("article[data-slug]")].map((card) => {
+          const { top, bottom, right } = card.getBoundingClientRect();
+          return { top, bottom, right };
+        }),
+      })),
+    );
+    for (const { title, cards } of lists) {
+      expect(cards[0].top - title).toBeLessThanOrEqual(40);
+      for (const [index, { top, right }] of cards.entries()) {
+        expect(right).toBeLessThanOrEqual(viewport.width * 0.48);
+        if (index > 0) expect(top - cards[index - 1].bottom).toBeLessThanOrEqual(32);
+      }
+    }
 
-test("o card em foco e a tela mostram o mesmo projeto, para baixo e para cima", async ({ page }) => {
+    await sceneReady(page);
+    const list = await slugs(page);
+    expect(await focusByScroll(page)).toEqual(list);
+    await expectProject(page, list.at(-1)!);
+    expect(await focusByScroll(page, true)).toEqual(list.toReversed());
+    await expectProject(page, list[0]);
+  });
+}
+
+test("o mouse parado sobre um card traz o projeto dele, e a rolagem retoma o controle", async ({ page }) => {
   await page.goto("/pt");
   await sceneReady(page);
   const list = await slugs(page);
-  for (const slug of [...list, ...list.toReversed()]) {
-    await center(page, slug);
-    await expectProject(page, slug);
-  }
-  await page.goto("/en");
-  await sceneReady(page);
-  await center(page, list[0]);
+  await scrollToProject(page, list[0]);
+  await expectProject(page, list[0]);
+  const box = (await cards(page).nth(1).boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 20);
+  await expectProject(page, list[1]);
+  // Fora do card, o projeto fica: dá tempo de levar o mouse até o monitor.
+  await page.mouse.move(900, 100);
+  await page.waitForTimeout(300);
+  await expectProject(page, list[1]);
+  await page.evaluate(() => window.scrollBy({ top: -10, behavior: "instant" }));
   await expectProject(page, list[0]);
 });
 
@@ -95,7 +131,7 @@ test("abaixo de 1024 px não há mergulho; ao alargar, volta", async ({ page }) 
   await page.goto("/pt");
   await sceneReady(page);
   const [first] = await slugs(page);
-  await center(page, first);
+  await scrollToProject(page, first);
   await expectProject(page, first);
 
   await page.setViewportSize({ width: 900, height: 720 });
@@ -103,7 +139,7 @@ test("abaixo de 1024 px não há mergulho; ao alargar, volta", async ({ page }) 
   await expect(page.locator("[data-focused]")).toHaveCount(0);
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  await center(page, first);
+  await scrollToProject(page, first);
   await expectProject(page, first);
 });
 

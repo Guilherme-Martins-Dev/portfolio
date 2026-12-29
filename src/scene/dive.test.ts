@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { chapters, type Vec3 } from "./chapters/chapters";
-import { createSwap, diveActive, diveLerpWorld, divePose, nearestIndex, stepSwap, swapLook } from "./dive";
+import { createSwap, diveActive, diveLerpWorld, divePose, nearestIndex, readingLine, stepSwap, swapLook } from "./dive";
 import { projectFocus } from "./project-focus";
 import { projectPoint } from "./projection";
 import { MONITOR, ROOT_TILT } from "./workspace-layout";
@@ -18,6 +18,18 @@ describe("quando o mergulho vale", () => {
   it("o foco é o card de centro mais próximo", () => {
     expect([480, 520, 5000].map((y) => nearestIndex([100, 900, 1700], y))).toEqual([0, 1, 2]);
     expect(nearestIndex([], 0)).toBe(-1);
+  });
+
+  it("a linha de leitura vai do primeiro ao último card entre a parada e a saída, e não passa deles", () => {
+    expect([0, 1000, 1500, 2000, 9999].map((y) => readingLine(1200, 2600, 1000, 2000, y))).toEqual([1200, 1200, 1900, 2600, 2600]);
+    expect(readingLine(1200, 2600, 1000, 1000, 1500)).toBe(1200);
+  });
+
+  it("cards juntos entram em foco um por vez, em ordem, sem pular nenhum", () => {
+    const centers = [300, 500, 760, 960, 1180].map((y) => 1000 + y);
+    const seen = Array.from({ length: 41 }, (_, i) => nearestIndex(centers, readingLine(centers[0], centers[4], 1000, 1800, 1000 + i * 20)));
+    expect([...new Set(seen)]).toEqual([0, 1, 2, 3, 4]);
+    expect(seen).toEqual(seen.toSorted((a, b) => a - b));
   });
 });
 

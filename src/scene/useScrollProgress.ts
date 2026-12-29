@@ -4,14 +4,17 @@ import { useEffect } from "react";
 
 import { ScrollTrigger } from "@/motion/gsap";
 import { chapters, MOBILE_BREAKPOINT } from "./chapters/chapters";
-import { DIVE_CHAPTER, diveActive, nearestIndex } from "./dive";
-import { chapterStops, chapterValue } from "./progress";
+import { DIVE_CHAPTER, diveActive, nearestIndex, readingLine } from "./dive";
+import { chapterStops, chapterValue, flightLength } from "./progress";
 import { projectFocus } from "./project-focus";
 import type { ScreenButton } from "./project-screen";
 import { sceneScroll } from "./scroll-store";
 
 type Card = { element: HTMLElement; center: number };
-type Sections = { ids: string[]; stops: number[]; cards: Card[] };
+type Sections = { ids: string[]; stops: number[]; cards: Card[]; maxScroll: number };
+
+/** Tempo com o mouse sobre um card até ele assumir o foco: atravessar a lista não troca de projeto. */
+const HOVER_MS = 80;
 
 /** A seção visível com o id: o Next mantém a página anterior escondida no DOM, com os mesmos ids. */
 const visibleSection = (id: string) =>
@@ -38,22 +41,35 @@ function measureSections(): Sections | null {
     const { top, height } = element.getBoundingClientRect();
     return { element, center: top + height / 2 + window.scrollY };
   });
-  return { ids, stops: chapterStops(tops, header, ScrollTrigger.maxScroll(window)), cards };
+  const maxScroll = ScrollTrigger.maxScroll(window);
+  return { ids, stops: chapterStops(tops, header, maxScroll), cards, maxScroll };
 }
 
-/** O card do link focado pelo teclado, enquanto estiver na janela; senão, o mais perto do meio dela. */
-function focusedCard(cards: readonly Card[]): HTMLElement | undefined {
+/** Card sob a linha de leitura, que percorre a lista enquanto a câmera está parada em Projetos. */
+function cardByScroll({ ids, stops, cards, maxScroll }: Sections): Card | undefined {
+  const index = ids.indexOf(DIVE_CHAPTER);
+  if (index === -1 || cards.length === 0) return undefined;
+  const stop = stops[index];
+  const next = stops[index + 1];
+  const leave = next === undefined ? maxScroll : next - flightLength(next - stop, window.innerHeight);
+  const centers = cards.map(({ center }) => center);
+  return cards[nearestIndex(centers, readingLine(centers[0], centers[centers.length - 1], stop, leave, window.scrollY))];
+}
+
+/** Prioridade: o card do link focado pelo teclado (enquanto na janela), o que está sob o mouse, o da rolagem. */
+function focusedCard(sections: Sections, hovered: HTMLElement | null): HTMLElement | undefined {
+  const { cards } = sections;
   const byKeyboard = cards.find(({ element, center }) => {
     const inView = center > window.scrollY && center < window.scrollY + window.innerHeight;
     return inView && element.querySelector(":focus-visible");
   });
-  return (byKeyboard ?? cards[nearestIndex(cards.map(({ center }) => center), window.scrollY + window.innerHeight / 2)])?.element;
+  return (byKeyboard ?? cards.find(({ element }) => element === hovered) ?? cardByScroll(sections))?.element;
 }
 
 /** Marca o card em foco e o publica para a cena, com os links que ele tem. */
-function publishFocus(cards: readonly Card[], active: boolean) {
-  const card = active ? focusedCard(cards) : undefined;
-  for (const { element } of cards) element.toggleAttribute("data-focused", element === card);
+function publishFocus(sections: Sections, active: boolean, hovered: HTMLElement | null = null) {
+  const card = active ? focusedCard(sections, hovered) : undefined;
+  for (const { element } of sections.cards) element.toggleAttribute("data-focused", element === card);
   if (!card) return projectFocus.set(null);
   const links = [...card.querySelectorAll<HTMLElement>("[data-screen-link]")].map((link) => ({
     kind: link.dataset.screenLink as ScreenButton["kind"],
@@ -72,6 +88,10 @@ function publishFocus(cards: readonly Card[], active: boolean) {
 export function useScrollProgress(reducedMotion: boolean, route: string) {
   useEffect(() => {
     let sections = measureSections();
+    let hovered: HTMLElement | null = null;
+    let candidate: HTMLElement | null = null;
+    let hoverTimer = 0;
+    let mouse = "";
 
     const update = () => {
       if (!sections) {
@@ -83,14 +103,40 @@ export function useScrollProgress(reducedMotion: boolean, route: string) {
       // Janela encolhida até o tamanho de celular: o canvas já montado fica escondido.
       const show = window.innerWidth >= MOBILE_BREAKPOINT;
       sceneScroll.set(reducedMotion ? Math.round(value) : value, sections.ids, show);
-      publishFocus(sections.cards, diveActive(window.innerWidth, reducedMotion));
+      publishFocus(sections, diveActive(window.innerWidth, reducedMotion), hovered);
+    };
+
+    // O mouse parado sobre um card traz o projeto dele; sair do card não o devolve, para dar tempo de
+    // chegar ao monitor. Quem devolve o controle à rolagem é a própria rolagem.
+    const releaseHover = () => {
+      window.clearTimeout(hoverTimer);
+      hovered = null;
+      candidate = null;
+    };
+    const hover = (event: PointerEvent) => {
+      // Ao rolar, o navegador repete o último ponto do mouse: não é um movimento da pessoa.
+      const point = `${event.clientX},${event.clientY}`;
+      if (event.pointerType !== "mouse" || point === mouse) return;
+      mouse = point;
+      const card = event.target instanceof Element ? event.target.closest<HTMLElement>("article[data-slug]") : null;
+      if (card === candidate) return;
+      window.clearTimeout(hoverTimer);
+      candidate = card;
+      if (!card) return;
+      hoverTimer = window.setTimeout(() => {
+        hovered = card;
+        update();
+      }, HOVER_MS);
     };
 
     const trigger = ScrollTrigger.create({
       trigger: document.documentElement,
       start: 0,
       end: "max",
-      onUpdate: update,
+      onUpdate: () => {
+        releaseHover();
+        update();
+      },
       onRefresh: () => {
         sections = measureSections();
         update();
@@ -100,12 +146,15 @@ export function useScrollProgress(reducedMotion: boolean, route: string) {
     // As fontes mudam a altura das seções depois do primeiro desenho.
     void document.fonts?.ready.then(() => ScrollTrigger.refresh());
     document.addEventListener("focusin", update);
+    window.addEventListener("pointermove", hover, { passive: true });
     update();
 
     return () => {
       trigger.kill();
+      releaseHover();
+      window.removeEventListener("pointermove", hover);
       document.removeEventListener("focusin", update);
-      if (sections) publishFocus(sections.cards, false);
+      if (sections) publishFocus(sections, false);
     };
   }, [route, reducedMotion]);
 }

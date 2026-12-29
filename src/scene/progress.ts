@@ -19,10 +19,13 @@ export const smootherstep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 export const chapterStops = (tops: readonly number[], header: number, maxScroll: number) =>
   tops.map((top, i) => (i === 0 ? 0 : Math.max(0, Math.min(top - header, maxScroll))));
 
+/** Rolagem que a câmera gasta voando até a seção seguinte: 55% da janela, no máximo 70% do trecho. */
+export const flightLength = (span: number, viewport: number) => Math.min(0.55 * viewport, 0.7 * span);
+
 /**
  * Valor fracionário do capítulo em curso (ex.: 2,35 = 35% do caminho entre o 3º e o 4º). A câmera
- * descansa em `i` enquanto a seção é lida e voa até `i + 1` no fim do trecho: 55% da janela, no
- * máximo 70% do trecho. Determinístico: a mesma rolagem sempre dá o mesmo valor, para frente, para
+ * descansa em `i` enquanto a seção é lida e voa até `i + 1` no fim do trecho (`flightLength`).
+ * Determinístico: a mesma rolagem sempre dá o mesmo valor, para frente, para
  * trás ou após recarregar.
  */
 export function chapterValue(stops: readonly number[], scrollY: number, viewport: number): number {
@@ -31,7 +34,7 @@ export function chapterValue(stops: readonly number[], scrollY: number, viewport
     if (scrollY < stops[i] - 0.5) continue;
     if (i === stops.length - 1) return i;
     const span = stops[i + 1] - stops[i];
-    const flight = Math.min(0.55 * viewport, 0.7 * span);
+    const flight = flightLength(span, viewport);
     return flight > 0 ? i + clamp01((scrollY - (stops[i + 1] - flight)) / flight) : i;
   }
   return 0;
