@@ -242,7 +242,8 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         const size = columnSize(PROJECT_WIDTH, MONITOR_ASPECT);
         element.width = size.w;
         element.height = size.h;
-        const context = element.getContext("2d");
+        // Na GPU, este canvas subia para o WebGL a cada quadro do motivo e engasgava a troca.
+        const context = element.getContext("2d", { willReadFrequently: true });
         if (!context) return;
         const texture = keep(toTexture(element));
         texture.generateMipmaps = false;
