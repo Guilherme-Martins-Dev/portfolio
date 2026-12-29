@@ -4,9 +4,8 @@
  *   pnpm build && pnpm start        # em outro terminal
  *   node scripts/render-poster.mjs  # BASE_URL=http://localhost:3000 por padrão
  *
- * Usa o Google Chrome com GPU. A imagem do celular (`mesa`) traz o conteúdo real das telas, uma por
- * idioma. A de `SceneFallback` (`mesa-desktop`) sai só com a moldura das telas, e a mesma serve para
- * PT e EN. Rode de novo quando a mesa, a luz, as tecnologias ou os números do Hero mudarem.
+ * Usa o Google Chrome com GPU. As imagens trazem o conteúdo real das telas, por isso há uma por
+ * idioma e tema. Rode de novo quando a mesa, a luz, as tecnologias ou os números do Hero mudarem.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -14,26 +13,13 @@ import { chromium } from "@playwright/test";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = "public/scene";
+const LOCALES = ["pt", "en"];
 const THEMES = { claro: "light", escuro: "dark" };
 // `crop`: recorta a mesa inteira e reduz para esta largura (imagem do Hero no celular).
-// `locales`: telas com o texto do site, uma imagem por idioma. Sem isso, as telas saem sem texto.
 const SHOTS = [
   { name: "mesa-desktop", width: 1600, height: 900, maxKb: 80 },
-  { name: "mesa", width: 1600, height: 1200, maxKb: 40, crop: 800, locales: ["pt", "en"] },
+  { name: "mesa", width: 1600, height: 1200, maxKb: 40, crop: 800 },
 ];
-
-/** Os textos das telas são desenhados em canvas de 768 px; os nomes das placas, em canvas menores. */
-function blankScreens() {
-  const { fillText, fillRect } = CanvasRenderingContext2D.prototype;
-  const isScreen = (context) => context.canvas.width === 768;
-  CanvasRenderingContext2D.prototype.fillText = function (...args) {
-    if (!isScreen(this)) fillText.apply(this, args);
-  };
-  CanvasRenderingContext2D.prototype.fillRect = function (x, y, width, height) {
-    // Fica só a linha do topo (2 px de altura); o traço sob o título sai junto com ele.
-    if (!isScreen(this) || height === 2) fillRect.call(this, x, y, width, height);
-  };
-}
 
 /** PNG → WebP no próprio navegador, recortando se pedido e baixando a qualidade até caber no limite. */
 async function toWebp(page, png, { maxKb, crop }) {
@@ -79,7 +65,7 @@ async function toWebp(page, png, { maxKb, crop }) {
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 mkdirSync(OUT, { recursive: true });
 for (const shot of SHOTS) {
-  const variants = (shot.locales ?? [null]).flatMap((locale) => Object.entries(THEMES).map((theme) => [locale, ...theme]));
+  const variants = LOCALES.flatMap((locale) => Object.entries(THEMES).map((theme) => [locale, ...theme]));
   for (const [locale, suffix, theme] of variants) {
     const context = await browser.newContext({
       viewport: { width: shot.width, height: shot.height },
@@ -89,8 +75,7 @@ for (const shot of SHOTS) {
       bypassCSP: true,
     });
     const page = await context.newPage();
-    if (!locale) await page.addInitScript(blankScreens);
-    await page.goto(`${BASE_URL}/${locale ?? "pt"}`);
+    await page.goto(`${BASE_URL}/${locale}`);
     await page.locator("canvas").waitFor({ timeout: 20_000 });
     // Modelos, logos e fontes chegam depois do primeiro quadro.
     await page.waitForLoadState("networkidle");
@@ -101,7 +86,7 @@ for (const shot of SHOTS) {
     });
     const png = await page.screenshot({ omitBackground: true });
     const webp = await toWebp(page, png, shot);
-    const file = `${OUT}/${[shot.name, locale, suffix].filter(Boolean).join("-")}.webp`;
+    const file = `${OUT}/${shot.name}-${locale}-${suffix}.webp`;
     writeFileSync(file, webp);
     console.log(`${file}: ${Math.round(webp.length / 1024)} KB`);
     await context.close();

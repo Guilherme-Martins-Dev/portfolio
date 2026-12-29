@@ -76,7 +76,8 @@ export function SceneLayer() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const pathname = usePathname();
-  const isHome = homePaths.has(pathname.replace(/\/$/, ""));
+  const home = pathname.replace(/\/$/, "");
+  const isHome = homePaths.has(home);
 
   const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
 
@@ -107,7 +108,7 @@ export function SceneLayer() {
       className="scene-backdrop pointer-events-none fixed inset-0 -z-10"
     >
       {ready && !failed && <SceneCanvas onLost={lose} route={pathname} />}
-      {failed && isHome && <SceneFallback />}
+      {failed && isHome && <SceneFallback locale={home.slice(1)} />}
       <div className="scene-shade absolute inset-0" />
     </div>
   );

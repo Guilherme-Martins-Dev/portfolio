@@ -12,11 +12,12 @@ test.use({
   },
 });
 
-async function expectImage(page: Page) {
+async function expectImage(page: Page, locale = "pt") {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/pt");
+  await page.goto(`/${locale}`);
   const image = page.locator("[data-scene-fallback] img:visible");
   await expect(image).toHaveCount(1, { timeout: 20_000 });
+  await expect(image).toHaveAttribute("src", new RegExp(`/mesa-desktop-${locale}-`));
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 20_000 }).toBeGreaterThan(0);
   await expect(page.locator("canvas")).toHaveCount(0);
 }
@@ -28,7 +29,9 @@ test("sem WebGL, mostra a imagem da mesa e nenhum canvas", async ({ page }) => {
       return /webgl/.test(type) ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
     } as typeof original;
   });
+  // As telas da imagem têm texto: cada idioma usa a sua.
   await expectImage(page);
+  await expectImage(page, "en");
 });
 
 test("com WebGL emulado no processador, também mostra a imagem", async ({ page }) => {
