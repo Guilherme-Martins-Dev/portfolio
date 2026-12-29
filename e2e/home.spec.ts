@@ -45,8 +45,10 @@ for (const locale of locales) {
         await expect(link).toBeVisible();
         expect((await request.get((await link.getAttribute("href"))!)).status()).toBe(200);
       }
-      // Um link por seção, menos o Hero.
-      await expect(links).toHaveCount((await page.locator("main section[id]").count()) - 1);
+      // Um link por seção, menos o Hero e, com um canal só, o Contato: a página repetiria o mesmo botão.
+      const repeated = (await page.locator("#contact ul a").count()) === 1 ? 1 : 0;
+      await expect(page.locator("#contact [data-section-more]")).toHaveCount(1 - repeated);
+      await expect(links).toHaveCount((await page.locator("main section[id]").count()) - 1 - repeated);
 
       const direct = await page.locator('#contact a[href^="mailto:"], #contact a[href*="linkedin.com"]').count();
       if (direct === 0) await expect(page.locator("main")).not.toContainText(/Entrar em contato|Fale comigo|Quer conversar|Get in touch|Reach me|Want to talk/);

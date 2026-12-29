@@ -27,14 +27,23 @@ const locales = [
   },
 ] as const;
 
-/** A seção chegou ao topo, logo abaixo do cabeçalho fixo, sem ficar escondida atrás dele. */
+/**
+ * A seção chegou ao topo, logo abaixo do cabeçalho fixo, sem ficar escondida atrás dele. A última, se for
+ * mais baixa que a tela, para antes: a página chega ao fim com o título à vista.
+ */
 async function expectSectionBelowHeader(page: Page, id: string) {
   const headerHeight = await page.locator("header").first().evaluate((el) => el.getBoundingClientRect().height);
   await expect
     .poll(async () => page.locator(`section#${id}:visible`).evaluate((el) => Math.round(el.getBoundingClientRect().top)))
     .toBeGreaterThanOrEqual(Math.floor(headerHeight) - 1);
   await expect
-    .poll(async () => page.locator(`section#${id}:visible`).evaluate((el) => Math.round(el.getBoundingClientRect().top)))
+    .poll(async () =>
+      page.locator(`section#${id}:visible`).evaluate((el) => {
+        const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+        const last = !el.matches(":has(~ section[id])");
+        return last && left <= 2 ? 0 : Math.round(el.getBoundingClientRect().top);
+      }),
+    )
     .toBeLessThanOrEqual(Math.ceil(headerHeight) + 2);
   await expect(page.locator(`section#${id}:visible :is(h1, h2)`)).toBeInViewport();
 }
