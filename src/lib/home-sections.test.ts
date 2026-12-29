@@ -18,6 +18,7 @@ const project = (slug: string, status: Project["status"], featured = true): Proj
   status,
   featured,
   confidential: false,
+  languages: [],
   technologies: [],
   links: {},
 });

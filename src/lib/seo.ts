@@ -125,7 +125,7 @@ type CreativeWorkInput = {
   demo?: string;
 };
 
-/** JSON-LD `CreativeWork` de um estudo de caso, com o autor apontando para o `Person` do site. */
+/** JSON-LD `CreativeWork` de um projeto, com o autor apontando para o `Person` do site. */
 export function creativeWorkJsonLd(work: CreativeWorkInput, authorName: string, base: string = siteUrl()) {
   const sameAs = [work.codeRepository, work.demo].filter((link): link is string => !!link);
   return {
@@ -149,21 +149,21 @@ export type SitemapEntry = {
 };
 
 /**
- * Entradas do sitemap: cada página estática e cada estudo de caso publicado, uma vez por idioma,
+ * Entradas do sitemap: cada página estática e a ficha de cada projeto, uma vez por idioma,
  * cada uma com os alternates de todos os idiomas (e o x-default). `lastModified` só aparece quando
  * existe uma data real (o `updatedAt` do MDX); as páginas estáticas ficam sem data. `staticPages`:
  * só as que têm conteúdo (D26).
  */
 export function buildSitemap(
-  caseStudies: readonly { slug: string; updatedAt?: string }[],
+  sheets: readonly { slug: string; updatedAt?: string }[],
   base: string = siteUrl(),
   staticPages: readonly PublicHref[] = SITEMAP_PAGES,
 ): SitemapEntry[] {
   const lastModifiedBySlug = new Map<string, string | undefined>();
-  for (const study of caseStudies) {
-    const current = lastModifiedBySlug.get(study.slug);
-    const date = study.updatedAt?.slice(0, 10);
-    lastModifiedBySlug.set(study.slug, current && (!date || current > date) ? current : date);
+  for (const sheet of sheets) {
+    const current = lastModifiedBySlug.get(sheet.slug);
+    const date = sheet.updatedAt?.slice(0, 10);
+    lastModifiedBySlug.set(sheet.slug, current && (!date || current > date) ? current : date);
   }
 
   const pages: { href: PublicHref; slug?: string; lastModified?: string }[] = [

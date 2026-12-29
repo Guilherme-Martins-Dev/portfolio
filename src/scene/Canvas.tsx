@@ -18,6 +18,8 @@ export default function SceneCanvas({ onLost, route }: { onLost: () => void; rou
   return (
     <Canvas
       frameloop="demand"
+      // Sombra real só com mouse; no tablet ficam as manchas de contato.
+      shadows={coarse ? false : "percentage"}
       dpr={[1, coarse ? 1.25 : 1.5]}
       camera={{ fov: 42, near: 0.1, far: 60, position: [0, 0.4, 9] }}
       gl={{ antialias: desktop, alpha: true, powerPreference: "default" }}

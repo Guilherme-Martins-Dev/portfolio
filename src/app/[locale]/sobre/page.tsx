@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
+import { TechList } from "@/components/shared/tech-list";
 import { profile, technologies } from "@/content";
 import { Link } from "@/i18n/navigation";
 import { getContactLinks, getFocusAreas, siteHasDirectContact } from "@/lib/home-data";
@@ -67,13 +68,7 @@ export default function AboutPage() {
                 className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 text-card-foreground"
               >
                 <h3 className="font-mono text-sm uppercase tracking-wide text-muted-foreground">{tAreas(group.area)}</h3>
-                <ul className="flex flex-wrap gap-2">
-                  {group.technologies.map((tech) => (
-                    <li key={tech.id} className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">
-                      {tech.name}
-                    </li>
-                  ))}
-                </ul>
+                <TechList items={group.technologies} />
               </li>
             ))}
           </ul>

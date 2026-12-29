@@ -1,5 +1,5 @@
 import { events, experience, profile, projects, technologies } from "@/content";
-import { hasDirectContact, splitFeaturedProjects, technologyNames } from "@/lib/home-sections";
+import { hasDirectContact, projectTechIds, splitFeaturedProjects, technologyNames } from "@/lib/home-sections";
 import type { Experience, PortfolioEvent, Profile, Project, Technology } from "@/lib/schemas";
 import { computeStats, focusAreas, toIndicators } from "@/lib/stats";
 import en from "@/messages/en.json";
@@ -58,7 +58,7 @@ export function screenContent(source: ContentSource, chapterId: string, locale: 
     const list = screenProjects(source);
     if (list.length === 0) return hero;
     const project = list[Math.min(list.length - 1, Math.max(0, projectIndex))];
-    const used = technologyNames(project.technologies, source.technologies);
+    const used = technologyNames(projectTechIds(project), source.technologies);
     return {
       ...hero,
       monitor: { title: project.title, lines: [m.ProjectStatus[project.status], ...(used.length ? [used.join(" · ")] : [])] },

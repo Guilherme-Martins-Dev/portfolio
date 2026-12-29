@@ -96,9 +96,12 @@ for (const locale of locales) {
     test("menu do celular fecha quando o foco sai dele pelo Tab", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(locale.path);
-      await page.getByRole("button", { name: locale.openMenu }).click();
+      // Um clique antes de a página hidratar se perde: repete até o menu abrir.
+      await expect(async () => {
+        await page.getByRole("button", { name: locale.openMenu }).click({ timeout: 1000 });
+        await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+      }).toPass();
       await page.locator("header [data-reduce-motion-toggle]:visible").focus();
-      await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "true");
       await page.keyboard.press("Tab");
       await expect(page.locator("header [aria-expanded]")).toHaveAttribute("aria-expanded", "false");
     });

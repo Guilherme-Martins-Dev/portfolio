@@ -5,7 +5,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { DateRange } from "@/components/shared/date-range";
 import { TechList } from "@/components/shared/tech-list";
 import { studies } from "@/content";
-import { getProjectTechnologies, isPageVisible } from "@/lib/home-data";
+import { getTechnologies, isPageVisible } from "@/lib/home-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { sortStudies } from "@/lib/pages";
 
@@ -38,7 +38,7 @@ export default function StudiesPage() {
               <h2 className="font-display text-2xl">{item.title[locale]}</h2>
               <p className="text-muted-foreground">{item.institution}</p>
               {item.description && <p>{item.description[locale]}</p>}
-              <TechList names={getProjectTechnologies(item.technologies)} label={tPages("technologies")} />
+              <TechList items={getTechnologies(item.technologies)} label={tPages("technologies")} />
               {item.links.certificate && (
                 <a
                   href={item.links.certificate}

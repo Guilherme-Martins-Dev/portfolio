@@ -6,6 +6,7 @@ import { defineCollection, projectSchema } from "@/lib/schemas";
 // ainda não estão documentados no repositório e por isso ficam ausentes (não aparecem no site).
 // TODO(guilherme): para cada projeto, informar início/fim, links (repositório, demo) e a stack completa.
 // TODO(guilherme): conferir os passos e a ordem de `flow`; o NeuroSim 3D fica sem fluxo até haver um.
+// `languages`: API de linguagens do GitHub, só os nomes. Só projeto com repositório público tem `links.repository`.
 // TODO(guilherme): o "Portfólio para cliente" só entra com autorização do cliente.
 export const projects = defineCollection("projects", z.array(projectSchema), [
   {
@@ -17,6 +18,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     },
     status: "em-desenvolvimento",
     featured: true,
+    languages: ["typescript", "python", "sql"],
     technologies: ["moodle"],
     teamSize: 8,
     flow: [
@@ -35,6 +37,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     // TODO(guilherme): confirmar a situação do resumo para a AMEE (submetido/aceito) antes de citá-lo.
     status: "em-desenvolvimento",
     featured: true,
+    languages: ["typescript", "python"],
   },
   {
     slug: "ai-discovery",
@@ -46,6 +49,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     // TODO(guilherme): o projeto está no ar; informar o link da demo.
     status: "concluido",
     featured: true,
+    languages: ["typescript"],
     flow: [
       { pt: "QR Code", en: "QR code" },
       { pt: "diagnóstico de IA", en: "AI diagnosis" },
@@ -61,6 +65,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     },
     status: "em-desenvolvimento",
     featured: true,
+    languages: ["typescript"],
     confidential: true,
     technologies: ["whatsapp"],
     flow: [
@@ -78,6 +83,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     },
     status: "em-desenvolvimento",
     featured: false,
+    languages: ["typescript", "python"],
     technologies: ["react-three-fiber", "cadquery", "arduino"],
   },
   {
@@ -90,5 +96,45 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     // TODO(guilherme): a pesquisa diz "concluído / em evolução"; confirmar o status.
     status: "concluido",
     featured: false,
+    languages: ["typescript", "sql"],
+  },
+  // Os três abaixo têm código público: o resumo vem só do README de cada repositório.
+  // TODO(guilherme): confirmar a situação e a autoria (sozinho ou em equipe) de cada um.
+  {
+    slug: "mapa-rota-tonton",
+    title: "Mapa Rota Tonton",
+    summary: {
+      pt: "Rotas em Messejana, Fortaleza: as ruas viram um grafo do OpenStreetMap, a TomTom informa o trânsito e o algoritmo de Dijkstra escolhe o caminho mais curto, mais rápido ou mais econômico.",
+      en: "Routes in Messejana, Fortaleza: streets become an OpenStreetMap graph, TomTom provides the traffic and Dijkstra's algorithm picks the shortest, fastest or most fuel-efficient path.",
+    },
+    status: "concluido",
+    featured: false,
+    languages: ["python", "typescript"],
+    links: { repository: "https://github.com/Guilherme-Martins-Dev/mapa-rota-tonton" },
+  },
+  {
+    slug: "moodle-tiles-liberacao-exata",
+    title: "Moodle Tiles: liberação exata",
+    summary: {
+      pt: "Banners animados e um script para o Moodle 3.11 com formato Tiles que libera cada seção do curso no dia exato, sem plugin novo nem acesso de administrador.",
+      en: "Animated banners and a script for Moodle 3.11 with the Tiles format that unlocks each course section on the exact day, with no new plugin or administrator access.",
+    },
+    status: "concluido",
+    featured: false,
+    languages: ["javascript"],
+    technologies: ["moodle"],
+    links: { repository: "https://github.com/Guilherme-Martins-Dev/moodle-tiles-liberacao-exata" },
+  },
+  {
+    slug: "portfolio",
+    title: "Portfólio",
+    summary: {
+      pt: "Este site: portfólio pessoal em português e inglês, com cena 3D e animações orientadas à rolagem.",
+      en: "This website: a personal portfolio in Portuguese and English, with a 3D scene and scroll-driven animations.",
+    },
+    status: "em-desenvolvimento",
+    featured: false,
+    languages: ["typescript"],
+    links: { repository: "https://github.com/Guilherme-Martins-Dev/portfolio" },
   },
 ]);

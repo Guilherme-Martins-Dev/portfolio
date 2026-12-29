@@ -24,14 +24,17 @@ export function splitFeaturedProjects(projects: Project[]): HomeProjects {
   };
 }
 
-/** Nomes das tecnologias de um projeto, na ordem em que foram cadastradas no projeto. */
-export function technologyNames(ids: string[], technologies: Technology[]): string[] {
-  const byId = new Map(technologies.map((t) => [t.id, t.name]));
-  return ids.flatMap((id) => {
-    const name = byId.get(id);
-    return name ? [name] : [];
-  });
+/** Ids das linguagens e das outras tecnologias de um projeto, nesta ordem. */
+export const projectTechIds = (project: Pick<Project, "languages" | "technologies">) => [...project.languages, ...project.technologies];
+
+/** Tecnologias com os ids dados, na ordem deles; id desconhecido fica de fora. */
+export function technologiesById(ids: string[], technologies: Technology[]): Technology[] {
+  const byId = new Map(technologies.map((t) => [t.id, t]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
+
+export const technologyNames = (ids: string[], technologies: Technology[]): string[] =>
+  technologiesById(ids, technologies).map(({ name }) => name);
 
 export type TimelineItem =
   | {

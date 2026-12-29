@@ -18,7 +18,7 @@ function radialTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Sombra de contato: textura sob cada objeto, sem cálculo de sombra em tempo real. */
+/** Sombra de contato: textura sob cada objeto. É a única sombra em tablet e em máquina lenta. */
 export function createShadows(keep: Keep, spots: readonly { x: number; y: number; z: number; width: number; depth: number }[]) {
   const group = new THREE.Group();
   const map = keep(radialTexture());
@@ -39,6 +39,65 @@ export function createShadows(keep: Keep, spots: readonly { x: number; y: number
     /** Na ordem de `spots`. */
     setOpacity(opacity: (index: number) => number) {
       materials.forEach((material, index) => (material.opacity = opacity(index)));
+    },
+  };
+}
+
+/**
+ * Sombra real da luz principal, refeita só quando as peças mudam (`update` com outra chave, ou `refresh`):
+ * com a cena parada ou só girando, não custa nenhuma passada. O giro do conjunto leva a luz junto, então o
+ * mapa continua valendo; o que muda é a conversão das posições, corrigida aqui a cada quadro.
+ */
+export function createCastShadow(light: THREE.DirectionalLight, root: THREE.Object3D) {
+  const { shadow } = light;
+  light.castShadow = true;
+  shadow.mapSize.set(1024, 1024);
+  shadow.bias = -0.0005;
+  shadow.normalBias = 0.02;
+  shadow.radius = 4;
+  Object.assign(shadow.camera, { left: -4.6, right: 4.6, top: 3.4, bottom: -3.4, near: 1, far: 14 });
+
+  let renderer: THREE.WebGLRenderer | null = null;
+  let drawn = "";
+  /** Conversão do mapa (posição no conjunto -> sombra), lida depois do quadro que o desenhou. */
+  let captured = true;
+  const map = new THREE.Matrix4();
+  const place = new THREE.Matrix4();
+
+  const active = () => light.castShadow && !!renderer?.shadowMap.enabled;
+
+  return {
+    active,
+
+    attach(next: THREE.WebGLRenderer) {
+      renderer = next;
+      renderer.shadowMap.autoUpdate = false;
+      drawn = "";
+    },
+
+    refresh() {
+      drawn = "";
+    },
+
+    drop() {
+      light.castShadow = false;
+    },
+
+    update(key: string) {
+      if (!renderer || !active()) return;
+      root.updateMatrix();
+      if (key !== drawn) {
+        drawn = key;
+        captured = false;
+        place.copy(root.matrix);
+        renderer.shadowMap.needsUpdate = true;
+        return;
+      }
+      if (!captured) {
+        captured = true;
+        map.copy(shadow.matrix).multiply(place);
+      }
+      shadow.matrix.copy(map).multiply(place.copy(root.matrix).invert());
     },
   };
 }

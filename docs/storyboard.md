@@ -6,7 +6,7 @@
 
 ## Cena 3D atual
 
-Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (modelos CC0, em `public/models/`), notebook e segundo monitor modelados em código e uma placa por tecnologia de `src/content/technologies.ts`. Os capítulos são os de `src/scene/chapters/chapters.ts`, um por seção da Home; o scroll nativo interpola entre eles.
+Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (modelos CC0, em `public/models/`), notebook e segundo monitor modelados em código e até oito placas de tecnologia de `src/content/technologies.ts` (os destaques e as mais usadas nos projetos da Home). Os capítulos são os de `src/scene/chapters/chapters.ts`, um por seção da Home; o scroll nativo interpola entre eles.
 
 | Seção | Câmera | Notebook | Monitor | Presença |
 |---|---|---|---|---|
@@ -17,9 +17,11 @@ Mesa de trabalho em tela cheia, atrás do conteúdo: mesa, luminária e planta (
 | `#events` | vista do lado da planta | nome e tecnologias | eventos | 100% |
 | `#contact` | recua para a mesa; as placas se recolhem um pouco | nome e tecnologias | chamada de contato | 100% |
 
-- **Mergulho em Projetos** (a partir de 1024 px, com movimento permitido e WebGL): os cards ficam numa coluna, espaçados para um projeto por vez ficar em foco, com o primeiro logo abaixo do título. O card mais perto do meio da janela fica em foco e o monitor mostra o mesmo projeto: caminho, posição, nome, resumo, status, tecnologias, equipe e o fluxo (campo `flow`), só o que estiver cadastrado. Na troca, o conteúdo some em 90 ms e uma linha ciano revela o novo em 210 ms. Cada link do card vira um botão clicável na tela; sem link, sem botão. Fora do mergulho, a câmera recua e a cena fica a 30%.
-- **Pendências do mergulho:** `TODO(guilherme)`: links de repositório e demo, estudos de caso, conferir os passos de cada `flow` e a situação do NeuroSim 3D.
+- **Mergulho em Projetos** (a partir de 1024 px, com movimento permitido e WebGL): os cards ficam numa coluna, juntos. Uma linha de leitura vai do primeiro ao último card enquanto a câmera está parada na seção, então a rolagem passa por todos, em ordem; o card focado pelo teclado ou sob o mouse (parado 80 ms) tem prioridade, e rolar devolve o controle. O monitor mostra o mesmo projeto: caminho, posição, nome, resumo, status, tecnologias, equipe e o fluxo (campo `flow`), só o que estiver cadastrado. Na troca, o conteúdo some em 90 ms e uma linha ciano revela o novo em 210 ms. Cada link do card vira um botão clicável na tela (ficha, GitHub, demo); clicar no resto da tela também abre a ficha. Fora do mergulho, a câmera recua e a cena fica a 30%.
+- **Pendências do mergulho:** `TODO(guilherme)`: links de demo, estudos de caso, situação e autoria dos três projetos de código público, conferir os passos de cada `flow` e a situação do NeuroSim 3D.
+- **Do card à ficha:** o card inteiro leva a `/projetos/<slug>`; o título viaja de um lugar ao outro em 320 ms (View Transitions), sem animação com movimento reduzido.
 - **Entrada** (1,4 s, depois dos modelos ou de 1,2 s de espera): a mesa emerge, a câmera se aproxima, a tampa abre, as telas e a luminária acendem e as placas saem. Quem chega fora do Hero vê só o esmaecer.
+- **Luz e materiais:** o ambiente refletido é um estúdio em código (`src/scene/studio.ts`), sem arquivo HDR. A luz principal projeta sombra real sobre a mesa, redesenhada só quando as peças mudam; tablet e máquina que chega ao menor DPR ficam só com as manchas de contato.
 - Seção sem conteúdo não existe na página, e a cena pula o capítulo dela. As telas seguem o idioma da página e tudo o que mostram está no HTML.
 - A cena só desenha quando algo muda (`frameloop="demand"`): scroll, entrada, cursor, tema, idioma ou chegada de um modelo.
 - A partir de 1280 px há um indicador lateral com um link por seção.

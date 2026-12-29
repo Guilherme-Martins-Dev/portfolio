@@ -1,44 +1,32 @@
 import { useLocale, useTranslations } from "next-intl";
 
+import { ProjectTitleTransition, SHEET_TRANSITION } from "@/components/shared/project-title-transition";
+import { TechList } from "@/components/shared/tech-list";
 import { Link } from "@/i18n/navigation";
-import { getVisibleCaseStudies } from "@/lib/case-studies";
-import { getProjectTechnologies } from "@/lib/home-data";
-import { resolveCaseStudy } from "@/lib/projects-catalog";
+import { getTechnologies } from "@/lib/home-data";
+import { projectTechIds } from "@/lib/home-sections";
+import { projectLinks } from "@/lib/projects-catalog";
 import type { Project } from "@/lib/schemas";
-import { cn } from "@/lib/utils";
 import { StatusBadge } from "./status-badge";
 
-const interactiveClass =
-  "transition-[transform,border-color,box-shadow] duration-300 ease-out transform-3d hover:border-ring focus-within:border-ring motion-safe:hover:-rotate-y-4 motion-safe:hover:rotate-x-3 motion-safe:hover:shadow-[0_24px_48px_-24px_var(--glow)] motion-safe:focus-within:-rotate-y-4 motion-safe:focus-within:rotate-x-3 motion-safe:focus-within:shadow-[0_24px_48px_-24px_var(--glow)]";
-
-const linkClass =
-  "rounded-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring";
+/** No card cabem estas; a ficha mostra todas. */
+const MAX_TECHNOLOGIES = 5;
 
 /**
- * Card de projeto da Home (storyboard §4). A profundidade em CSS 3D (inclinação + camadas em
- * `translateZ`) só existe com `motion-safe`, em dispositivos com hover; com movimento reduzido o
- * hover/foco muda só a borda. Card sem nenhum link não reage ao hover: não há para onde ir. A stack
- * e os links ficam sempre no HTML, nunca só no hover.
+ * Card de projeto. O card inteiro abre a ficha: o link fica no título e a área dele cobre o `article`
+ * (`after:inset-0`), então há um foco só; os links externos ficam por cima. Nada dentro do card pode ter
+ * `transform`, que encolheria essa área. A inclinação só existe com `motion-safe`; com movimento
+ * reduzido o hover/foco muda só a borda. A stack e os links ficam sempre no HTML, nunca só no hover.
  * No mergulho em Projetos (variante `dive`), o card em foco (`data-focused`, escrito pela rolagem)
- * ganha uma borda discreta (e brilho, só se tiver link); os outros, um fundo mais leve. `data-slug` e `data-screen-*` são o que a
- * tela do monitor lê para espelhar o card.
+ * ganha borda e brilho; os outros, um fundo mais leve. `data-slug` e `data-screen-*` são o que a tela do
+ * monitor lê para espelhar o card.
  * `headingLevel`: h4 na Home (dentro de "Projetos" > grupo), h2 na página /projetos.
  */
 export function ProjectCard({ project, headingLevel = 4 }: { project: Project; headingLevel?: 2 | 3 | 4 }) {
   const t = useTranslations("Projects");
   const locale = useLocale() as "pt" | "en";
-  const stack = getProjectTechnologies(project.technologies);
-  // Com fallback: se só existir o estudo no outro idioma, o link aparece e a página avisa o leitor.
-  const caseStudy = resolveCaseStudy(project.slug, locale, getVisibleCaseStudies());
   const Heading = `h${headingLevel}` as const;
   const titleId = `projeto-${project.slug}-titulo`;
-
-  const external = [
-    !project.confidential && project.links.repository && { kind: "repository", label: t("repository"), href: project.links.repository },
-    project.links.demo && { kind: "demo", label: t("demo"), href: project.links.demo },
-  ].filter((link) => !!link);
-
-  const interactive = !!caseStudy || external.length > 0;
 
   return (
     <li className="perspective-distant">
@@ -46,21 +34,20 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
         aria-labelledby={titleId}
         data-project-card
         data-slug={project.slug}
-        className={cn(
-          "group/card flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground",
-          "dive:h-auto dive:not-data-focused:bg-card/60 data-focused:border-ring/60",
-          interactive && [interactiveClass, "data-focused:border-ring data-focused:shadow-[0_0_32px_-12px_var(--glow)]"],
-        )}
+        className="group/card relative flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-ring focus-within:border-ring has-[[data-sheet-link]:focus-visible]:ring-[3px] has-[[data-sheet-link]:focus-visible]:ring-ring motion-safe:hover:-rotate-y-4 motion-safe:hover:rotate-x-3 motion-safe:hover:shadow-[0_24px_48px_-24px_var(--glow)] motion-safe:focus-within:-rotate-y-4 motion-safe:focus-within:rotate-x-3 motion-safe:focus-within:shadow-[0_24px_48px_-24px_var(--glow)] data-focused:border-ring data-focused:shadow-[0_0_32px_-12px_var(--glow)] dive:not-data-focused:bg-card/60"
       >
-        <div
-          className={cn(
-            "flex flex-wrap items-center justify-between gap-2",
-            interactive &&
-              "transition-transform duration-300 motion-safe:group-hover/card:translate-z-6 motion-safe:group-focus-within/card:translate-z-6",
-          )}
-        >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Heading id={titleId} className="font-display text-2xl">
-            {project.title}
+            <Link
+              href={{ pathname: "/projetos/[slug]", params: { slug: project.slug } }}
+              transitionTypes={SHEET_TRANSITION}
+              className="outline-none after:absolute after:inset-0 after:rounded-xl"
+              data-sheet-link
+              data-screen-link="details"
+              data-screen-label={t("details")}
+            >
+              <ProjectTitleTransition slug={project.slug}>{project.title}</ProjectTitleTransition>
+            </Link>
           </Heading>
           <StatusBadge status={project.status} />
         </div>
@@ -80,36 +67,28 @@ export function ProjectCard({ project, headingLevel = 4 }: { project: Project; h
 
         {project.confidential && <p className="font-mono text-xs text-muted-foreground">{t("confidential")}</p>}
 
-        {stack.length > 0 && (
-          <ul aria-label={t("stack")} className="flex flex-wrap gap-2">
-            {stack.map((name) => (
-              <li key={name} className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">
-                {name}
-              </li>
-            ))}
-          </ul>
-        )}
+        <TechList items={getTechnologies(projectTechIds(project))} label={t("stack")} max={MAX_TECHNOLOGIES} />
 
-        {interactive && (
-          <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-2 pt-2 text-sm">
-            {caseStudy && (
-              <li>
-                <Link href={{ pathname: "/projetos/[slug]", params: { slug: project.slug } }} className={linkClass} data-screen-link="caseStudy">
-                  <span data-screen-label>{t("caseStudy")}</span>
-                  <span className="sr-only">: {project.title}</span>
-                </Link>
-              </li>
-            )}
-            {external.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} target="_blank" rel="noopener noreferrer" className={linkClass} data-screen-link={link.kind}>
-                  <span data-screen-label>{link.label}</span>
-                  <span className="sr-only">: {project.title}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="-mb-3 mt-auto flex flex-wrap items-center gap-x-5 text-sm">
+          {/* Só para os olhos: quem usa leitor de tela já tem o link no título. */}
+          <span aria-hidden="true" className="inline-flex min-h-11 items-center text-link underline-offset-4 group-hover/card:underline">
+            {t("details")}
+          </span>
+          {projectLinks(project).map(({ kind, href }) => (
+            <a
+              key={kind}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 inline-flex min-h-11 items-center rounded-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+              data-screen-link={kind}
+              data-screen-label={t(kind === "repository" ? "repositoryShort" : kind)}
+            >
+              {t(kind)}
+              <span className="sr-only">: {project.title}</span>
+            </a>
+          ))}
+        </div>
       </article>
     </li>
   );

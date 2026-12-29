@@ -3,8 +3,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { HomeSection } from "@/components/layout/home-section";
 import { RevealLines } from "@/components/motion/reveal-lines";
-import { profile } from "@/content";
-import { getFocusAreas, getTechnologyNames } from "@/lib/home-data";
+import { TechList } from "@/components/shared/tech-list";
+import { profile, technologies } from "@/content";
+import { getFocusAreas } from "@/lib/home-data";
 import { MoreLink } from "./more-link";
 
 /** Sobre: bio, áreas de foco, tecnologias e, como `children`, os indicadores. Campo vazio não aparece (D08). */
@@ -14,7 +15,6 @@ export function About({ children }: { children?: ReactNode }) {
   const tAbout = useTranslations("About");
   const locale = useLocale() as "pt" | "en";
   const focus = getFocusAreas();
-  const technologies = getTechnologyNames();
 
   return (
     <HomeSection
@@ -43,13 +43,7 @@ export function About({ children }: { children?: ReactNode }) {
       {technologies.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="font-mono text-sm uppercase tracking-wide text-muted-foreground">{tAbout("technologies")}</h3>
-          <ul className="flex max-w-md flex-wrap gap-2 md:max-lg:max-w-[20rem]">
-            {technologies.map((name) => (
-              <li key={name} className="rounded-md bg-muted px-2 py-0.5 font-mono text-sm">
-                {name}
-              </li>
-            ))}
-          </ul>
+          <TechList items={technologies} className="max-w-md md:max-lg:max-w-[20rem]" />
         </div>
       )}
       {children}

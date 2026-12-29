@@ -47,12 +47,12 @@ describe("conteúdo das telas", () => {
       now,
     );
     expect(questum.monitor.title).toBe("Questum");
-    expect(questum.monitor.lines).toEqual(["Em desenvolvimento", "Moodle"]);
+    expect(questum.monitor.lines).toEqual(["Em desenvolvimento", "TypeScript · Python · SQL · Moodle"]);
     expect(questum.techIds).toEqual(["moodle"]);
   });
 
   it("projeto sem tecnologias mostra só o status", () => {
-    const only = { ...source, projects: [{ ...projects[0], technologies: [], status: "concluido" as const }] };
+    const only = { ...source, projects: [{ ...projects[0], languages: [], technologies: [], status: "concluido" as const }] };
     expect(screenContent(only, "projects", "en", 0, now).monitor.lines).toEqual(["Completed"]);
   });
 

@@ -30,7 +30,7 @@ const links = z
   })
   .strict();
 
-export const technologyAreas = ["frontend", "backend", "ia", "3d", "hardware", "integracao", "ferramentas"] as const;
+export const technologyAreas = ["linguagem", "frontend", "backend", "ia", "3d", "hardware", "integracao", "ferramentas"] as const;
 export const technologyArea = z.enum(technologyAreas);
 export type TechnologyArea = z.infer<typeof technologyArea>;
 
@@ -68,6 +68,8 @@ export const projectSchema = z
     featured: z.boolean(),
     /** Repositório privado ou trabalho para cliente: mostrar arquitetura e imagens, sem código. */
     confidential: z.boolean().default(false),
+    /** Linguagens do código (ids de technologies.ts com a área `linguagem`), da mais usada para a menos usada. */
+    languages: z.array(slug).default([]),
     technologies: z.array(slug).default([]),
     teamSize: z.number().int().positive().optional(),
     /** O caminho da informação no projeto, em 2 a 4 passos curtos ("QR Code → diagnóstico de IA → telão"). */

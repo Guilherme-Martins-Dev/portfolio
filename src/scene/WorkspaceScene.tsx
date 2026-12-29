@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-import { technologies } from "@/content/technologies";
+import { projects, technologies } from "@/content";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
 import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from "./chapters/chapters";
 import { createSwap, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, stepSwap, swapLook } from "./dive";
@@ -12,13 +12,13 @@ import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introS
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
 import { projectFocus } from "./project-focus";
 import { buttonRects, hitButton, projectScreenFor } from "./project-screen";
-import { createQualityGovernor } from "./quality";
+import { createQualityGovernor, DPR_STEPS } from "./quality";
 import { screenFor } from "./screen-content";
 import { sceneScroll } from "./scroll-store";
 import { usePausa } from "./usePausa";
 import { useScreenPointer } from "./useScreenPointer";
 import { useScrollProgress } from "./useScrollProgress";
-import { buildWorkspace } from "./workspace-layout";
+import { buildWorkspace, sceneTechnologies } from "./workspace-layout";
 import { createWorkspaceWorld, type Palette } from "./workspace-world";
 
 declare global {
@@ -107,7 +107,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
   // Aba escondida ou canvas fora da tela: a cena ignora scroll e cursor e não pede quadros.
   const paused = usePausa(gl.domElement, invalidate);
 
-  const world = useMemo(() => createWorkspaceWorld(buildWorkspace(technologies)), []);
+  const world = useMemo(() => createWorkspaceWorld(buildWorkspace(sceneTechnologies(technologies, projects))), []);
   useEffect(() => () => world.dispose(), [world]);
   useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
   useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
@@ -166,7 +166,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       if (links.length === 0 || !sceneScroll.visible() || Math.abs(smooth.current - index) > POINTER_RANGE) return null;
       raycaster.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2), camera);
       const point = world.screenUv(raycaster);
-      return point && hitButton(buttonRects(links.length), point.u, point.v);
+      return point && (hitButton(buttonRects(links.length), point.u, point.v) ?? 0);
     },
     [camera, raycaster, world],
   );
@@ -230,6 +230,8 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     } else if (nextDpr !== null) {
       setDpr(nextDpr);
       window.__sceneDpr = nextDpr;
+      // No menor DPR, a próxima economia é a sombra real, antes de desistir da cena.
+      if (nextDpr === DPR_STEPS.at(-1)) world.dropCastShadow();
     }
 
     // Fora da Home a cena se apaga e para de desenhar; na volta, já aparece na pose certa.

@@ -5,11 +5,9 @@ import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { DateRange } from "@/components/shared/date-range";
 import { events, projects } from "@/content";
 import { Link } from "@/i18n/navigation";
-import { getVisibleCaseStudies } from "@/lib/case-studies";
 import { isPageVisible } from "@/lib/home-data";
 import { pageMetadata } from "@/lib/page-metadata";
 import { splitEvents } from "@/lib/pages";
-import { resolveCaseStudy } from "@/lib/projects-catalog";
 import type { PortfolioEvent } from "@/lib/schemas";
 
 export const generateMetadata = () => pageMetadata("EventsPage", "/eventos");
@@ -57,7 +55,6 @@ function EventCard({ event }: { event: PortfolioEvent }) {
   const locale = useLocale() as "pt" | "en";
 
   const project = event.relatedProject ? projects.find((p) => p.slug === event.relatedProject) : undefined;
-  const hasCaseStudy = !!project && !!resolveCaseStudy(project.slug, locale, getVisibleCaseStudies());
   const links = linkKinds.flatMap((kind) => {
     const href = event.links[kind];
     return href ? [{ kind, href }] : [];
@@ -76,13 +73,9 @@ function EventCard({ event }: { event: PortfolioEvent }) {
         {project && (
           <p className="text-sm">
             <span className="text-muted-foreground">{t("relatedProject")}: </span>
-            {hasCaseStudy ? (
-              <Link href={{ pathname: "/projetos/[slug]", params: { slug: project.slug } }} className={linkClass}>
-                {project.title}
-              </Link>
-            ) : (
-              project.title
-            )}
+            <Link href={{ pathname: "/projetos/[slug]", params: { slug: project.slug } }} className={linkClass}>
+              {project.title}
+            </Link>
           </p>
         )}
         {links.length > 0 && (

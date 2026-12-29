@@ -66,7 +66,7 @@ for (const locale of locales) {
 const tilted = (card: Locator) =>
   card.evaluate((el) => getComputedStyle(el).rotate !== "none" || getComputedStyle(el).transform !== "none");
 
-test("o card só inclina quando tem link e sem movimento reduzido", async ({ page }, testInfo) => {
+test("o card inclina ao passar o mouse, menos com movimento reduzido", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/pt");
   const card = page.locator("#projects [data-project-card]").first();
@@ -74,8 +74,7 @@ test("o card só inclina quando tem link e sem movimento reduzido", async ({ pag
   await card.hover();
 
   const reduced = testInfo.project.name === "chromium-reduced-motion";
-  const hasLink = (await card.locator("a").count()) > 0;
-  await expect.poll(() => tilted(card)).toBe(hasLink && !reduced);
+  await expect.poll(() => tilted(card)).toBe(!reduced);
 });
 
 test("a partir de 1024 px os cards são uma coluna alinhada à esquerda", async ({ page }) => {

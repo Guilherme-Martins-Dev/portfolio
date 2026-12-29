@@ -54,6 +54,13 @@ describe("validação", () => {
     ).toThrowError(/id repetido[\s\S]*tecnologia desconhecida "nao-existe"/);
   });
 
+  it("em `languages` só entra linguagem cadastrada", () => {
+    const [first] = projects;
+    expect(() =>
+      checkReferences({ projects: [{ ...first, languages: ["moodle"] }], events: [], experience: [], technologies, studies: [] }),
+    ).toThrowError(/"moodle" não é uma linguagem/);
+  });
+
   it("acusa tecnologia inexistente em um estudo", () => {
     const study = studySchema.parse({ id: "curso-x", kind: "curso", title: { pt: "Curso X", en: "Course X" }, institution: "Escola", technologies: ["nao-existe"] });
     expect(() => checkReferences({ projects, events, experience, technologies, studies: [study] })).toThrowError(

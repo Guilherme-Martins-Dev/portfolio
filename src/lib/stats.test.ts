@@ -10,6 +10,7 @@ const project = (slug: string, status: Project["status"], technologies: string[]
   status,
   featured: false,
   confidential: false,
+  languages: [],
   technologies,
   links: {},
 });
@@ -52,6 +53,11 @@ describe("computeStats", () => {
       now,
     );
     expect(stats.distinctTechnologies).toBe(3);
+  });
+
+  it("linguagem conta como tecnologia, uma vez só", () => {
+    const projects = ["a", "b"].map((slug) => ({ ...project(slug, "concluido", ["react"]), languages: ["typescript"] }));
+    expect(computeStats({ projects, events: [], experience: [] }, now).distinctTechnologies).toBe(2);
   });
 
   it("calcula anos completos desde a primeira experiência", () => {

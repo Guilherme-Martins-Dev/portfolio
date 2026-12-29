@@ -253,6 +253,13 @@
     radial-gradient(40% 40% at 92% 72%, color-mix(in oklab, var(--color-purple-600) 14%, transparent), transparent 70%);
 }
 
+/* Fora da Home há texto sobre toda a largura: fundo mais claro, para o ciano dos links manter 4,5:1. */
+[data-theme="light"] .scene-backdrop:not([data-home]) {
+  background:
+    radial-gradient(55% 45% at 74% 42%, color-mix(in oklab, var(--color-cyan-400) 6%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 92% 72%, color-mix(in oklab, var(--color-purple-600) 4%, transparent), transparent 70%);
+}
+
 [data-theme="dark"] .scene-backdrop {
   background:
     radial-gradient(38% 36% at 82% 40%, rgb(255 180 106 / 0.12), transparent 70%),
@@ -289,4 +296,33 @@
       linear-gradient(90deg, rgb(3 6 15 / 0.94) 0, rgb(3 6 15 / 0.86) var(--solido), transparent calc(var(--solido) + 18rem)),
       radial-gradient(120% 100% at 62% 45%, transparent 55%, rgb(0 0 0 / 0.55));
   }
+}
+
+/*
+ * Do card para a ficha do projeto (ProjectTitleTransition): só o título viaja. O resto da página troca na
+ * hora, ao vivo: uma foto dela congelaria a cena 3D no meio do movimento.
+ */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(.morph),
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+  }
+}
+[data-reduce-motion]::view-transition-group(*),
+[data-reduce-motion]::view-transition-old(*),
+[data-reduce-motion]::view-transition-new(*) {
+  animation-duration: 0s !important;
 }

@@ -1,4 +1,5 @@
-import { technologyAreas, type Technology } from "@/lib/schemas";
+import { projectTechIds, splitFeaturedProjects } from "@/lib/home-sections";
+import { technologyAreas, type Project, type Technology } from "@/lib/schemas";
 
 import type { Vec3 } from "./chapters/chapters";
 
@@ -29,8 +30,8 @@ export const DESK = { width: 7.4, depth: 3.5, y: -1.22, z: 0.7 } as const;
 export const NOTEBOOK = { x: -1.2, yaw: 0.12, width: 3.4, height: 2.15, depth: 2.2, thickness: 0.12, hingeY: -1.1 } as const;
 /** Segundo monitor, à direita; `position` é o centro da tela. */
 export const MONITOR = { width: 2.5, height: 1.5, position: [1.95, -0.02, -0.15] as Vec3, yaw: -0.24 } as const;
-/** No mergulho, a placa do projeto em foco pousa na mesa, à esquerda do pé do monitor, em miniatura. */
-export const DOCK = { x: 1.05, z: -0.3, gap: 0.4, scale: 0.42 } as const;
+/** No mergulho, as placas do projeto em foco pousam na mesa, entre os cards e o pé do monitor, em miniatura. */
+export const DOCK = { x: 1.28, z: -0.3, gap: 0.34, scale: 0.42 } as const;
 /** Inclinação do conjunto para o observador, para o teclado e a mesa aparecerem. */
 export const ROOT_TILT = 0.06;
 
@@ -61,6 +62,17 @@ function slot(index: number): Vec3 {
   const [x, y] = ARC[index % ARC.length];
   const grow = 1 + layer * 0.25;
   return [x * grow, y * grow, ARC_Z - layer * 1.4];
+}
+
+/**
+ * As tecnologias que ganham placa: no máximo uma camada do arco. Primeiro os destaques, depois as mais
+ * usadas nos projetos da Home; empate, a ordem do cadastro. As outras continuam no site, em texto.
+ */
+export function sceneTechnologies(technologies: readonly Technology[], projects: Project[]): Technology[] {
+  const { completed, inProgress } = splitFeaturedProjects(projects);
+  const used = [...completed, ...inProgress].flatMap(projectTechIds);
+  const weight = ({ id, destaque }: Technology) => (destaque ? Infinity : used.filter((item) => item === id).length);
+  return technologies.toSorted((a, b) => (weight(a) === weight(b) ? 0 : weight(b) - weight(a))).slice(0, ARC.length);
 }
 
 export function buildWorkspace(items: readonly Technology[]): WorkspacePanel[] {

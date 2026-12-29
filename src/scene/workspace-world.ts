@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import type { Vec3, WorldState } from "./chapters/chapters";
 import type { IntroState } from "./intro";
@@ -11,7 +10,8 @@ import { lerp, lerpVec3 } from "./progress";
 import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { Screens } from "./screen-content";
 import { editorTexture, panelTexture, projectTexture } from "./screen-texture";
-import { createShadows } from "./shadow";
+import { createCastShadow, createShadows } from "./shadow";
+import { createStudio } from "./studio";
 import { labelTexture, logoTexture } from "./textures";
 import { DESK, DOCK, MONITOR, NOTEBOOK, ROOT_TILT, type WorkspacePanel } from "./workspace-layout";
 
@@ -48,6 +48,9 @@ const TILE_BEVEL = 0.03;
 const FRONT = TILE_DEPTH / 2 + TILE_BEVEL + 0.004;
 /** Cabeça da luminária, de onde sai a luz quente. */
 const LAMP_LIGHT = [2.55, 1.3, -0.55] as const;
+const LAMP_TARGET = [1.9, DESK.y, 0.5] as const;
+/** Luz principal, a única que projeta sombra: alta, do lado da janela do ambiente (`studio.ts`). */
+const KEY_LIGHT = [-3.5, 6, 4] as const;
 
 type Slot = {
   panel: WorkspacePanel;
@@ -82,16 +85,18 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   // Luz: ambiente e principal do tema, quente da luminária, contraluz ciano e roxo e o brilho das telas.
   const ambient = new THREE.AmbientLight(0xffffff, 0.4);
   const key = new THREE.DirectionalLight(0xffffff, 0.9);
-  key.position.set(3, 5, 6);
-  const lamp = new THREE.PointLight("#ffb46a", 0, 9, 1.6);
+  key.position.set(...KEY_LIGHT);
+  key.target.position.set(0, DESK.y, 0);
+  const lamp = new THREE.SpotLight("#ffb46a", 0, 9, 1.05, 0.8, 1.6);
   lamp.position.set(...LAMP_LIGHT);
+  lamp.target.position.set(...LAMP_TARGET);
   const rimCyan = new THREE.DirectionalLight("#00e5ff", 0);
   rimCyan.position.set(-6, 2, -4);
   const rimPurple = new THREE.DirectionalLight("#a66be0", 0);
   rimPurple.position.set(6, 1, -3);
   const screens = new THREE.PointLight("#6fd8ff", 0, 4.5, 1.8);
   screens.position.set(0, -0.2, 1.1);
-  root.add(ambient, key, lamp, rimCyan, rimPurple, screens);
+  root.add(ambient, key, key.target, lamp, lamp.target, rimCyan, rimPurple, screens);
 
   // --- Tech Ecosystem: placas ao fundo ---
   const geometries = new Map<string, { body: THREE.BufferGeometry; edges: THREE.EdgesGeometry }>();
@@ -141,10 +146,13 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
   ]);
   root.add(notebook.deskTop, notebook.group, monitor.group, shadows.group);
 
+  // Sombra real das peças sobre a mesa; some se a máquina não acompanhar.
+  const cast = createCastShadow(key, root);
+
   let palette: Palette | null = null;
   let stage: THREE.Scene | null = null;
   const reflect = () => {
-    if (stage && palette) stage.environmentIntensity = palette.dark ? 0.35 : 0.4;
+    if (stage && palette) stage.environmentIntensity = palette.dark ? 0.8 : 1;
   };
   const swapMap = (material: THREE.MeshBasicMaterial, texture: THREE.Texture) => {
     material.map?.dispose();
@@ -163,12 +171,13 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     /** Reflexos: um ambiente de estúdio gerado uma vez (PMREM), sem arquivo HDR. */
     attachEnvironment(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
       const generator = new THREE.PMREMGenerator(renderer);
-      const room = new RoomEnvironment();
-      const environment = generator.fromScene(room, 0.04).texture;
+      const studio = createStudio();
+      const environment = generator.fromScene(studio.scene, 0.04).texture;
       scene.environment = environment;
       stage = scene;
+      cast.attach(renderer);
       reflect();
-      room.dispose();
+      studio.dispose();
       generator.dispose();
       return () => {
         if (scene.environment === environment) scene.environment = null;
@@ -227,6 +236,12 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       notebook.group.rotation.y = compact ? 0 : NOTEBOOK.yaw;
       monitor.group.visible = !compact;
       shadows.group.visible = !compact;
+      cast.refresh();
+    },
+
+    /** Desliga a sombra real, a mais cara das luzes; ficam as manchas de contato. */
+    dropCastShadow() {
+      cast.drop();
     },
 
     /** Mesa, luminária e planta (nada no celular). Devolve o cancelamento do que ainda não chegou. */
@@ -236,9 +251,15 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         (id, object) => {
           if (disposed || root.getObjectByName(id)) return disposeModel(object);
           object.name = id;
+          object.traverse((child) => {
+            if (!(child instanceof THREE.Mesh)) return;
+            child.castShadow = true;
+            child.receiveShadow = id === "desk";
+          });
           root.add(object);
           disposables.push({ dispose: () => disposeModel(object) });
           if (id === "desk") notebook.deskTop.visible = false;
+          cast.refresh();
           onReady();
         },
         onSettled,
@@ -254,11 +275,11 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       monitor.setPalette(next);
       // No claro, luz de dia vinda de um lado: o ambiente fica baixo para as peças terem contraste.
       ambient.intensity = next.dark ? 0.22 : 0.3;
-      key.intensity = next.dark ? 0.55 : 2.1;
+      key.intensity = next.dark ? 0.8 : 2.4;
       key.color.set(next.dark ? "#b9c8ff" : "#fff6ea");
       lampPower = next.dark ? 14 : 7;
-      rimCyan.intensity = next.dark ? 0.9 : 0.5;
-      rimPurple.intensity = next.dark ? 0.9 : 0.5;
+      rimCyan.intensity = next.dark ? 0.45 : 0.15;
+      rimPurple.intensity = next.dark ? 0.45 : 0.15;
       screensPower = next.dark ? 3 : 1;
       reflect();
       for (const { face } of slots) face.color.copy(next.ink);
@@ -294,11 +315,14 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       edgeAside.color.copy(tint);
       edgeAside.opacity = edge.opacity * aside;
       const laptop = notebookPresence(input.focus);
-      notebook.setLook(tint, input.glow, intro.power, laptop);
+      notebook.setLook(input.glow, intro.power, laptop);
       monitor.setLook(input.glow, intro.power, input.monitorLook.opacity);
       monitor.setReveal(input.monitorLook.reveal);
-      const shade = palette.dark ? 0.6 : 0.42;
+      // Com a sombra real, as manchas são só o contato com a mesa.
+      const shade = (palette.dark ? 0.6 : 0.42) * (cast.active() ? 0.5 : 1);
       shadows.setOpacity((index) => (index === 0 ? shade * laptop : shade));
+      cast.update(`${(input.lid * intro.lid).toFixed(3)}:${laptop > 0.5}`);
+      notebook.setCastShadow(laptop > 0.5);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3);
       blockAside.opacity = block.opacity * aside;
       // A placa do projeto some e volta junto com a tela, na troca de projeto.

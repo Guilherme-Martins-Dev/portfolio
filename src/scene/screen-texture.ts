@@ -127,14 +127,10 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   const left = width * 0.05;
   const right = width * 0.96;
 
-  // Caminho e posição.
+  // Caminho.
   context.font = `${SMALL}px ${MONO}`;
   context.fillStyle = MUTED;
-  context.fillText(screen.path, left, 66, width * 0.75);
-  context.textAlign = "right";
-  context.fillStyle = CYAN;
-  context.fillText(screen.position, right, 66);
-  context.textAlign = "left";
+  context.fillText(screen.path, left, 66, right - left);
   context.fillStyle = "rgba(127,141,179,0.35)";
   context.fillRect(left, 116, right - left, 3);
 
@@ -142,7 +138,7 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   const hasFlow = screen.flow.length > 0;
   const textWidth = (hasFlow ? width * 0.62 : right) - left;
   const bottom = buttons.length > 0 ? height * 0.78 : height - 30;
-  let y = hasFlow ? 190 : 220;
+  let y = hasFlow ? 190 : 205;
   const write = (lines: string[], font: string, color: string, step: number) => {
     context.font = font;
     context.fillStyle = color;
@@ -152,7 +148,7 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
       y += step;
     }
   };
-  const titleSize = hasFlow ? 84 : 128;
+  const titleSize = hasFlow ? 84 : 96;
   const titleFont = `700 ${titleSize}px ${fontFamily}`;
   context.font = titleFont;
   write(clampLines(context, screen.title, textWidth, 2), titleFont, INK, titleSize * 1.12);

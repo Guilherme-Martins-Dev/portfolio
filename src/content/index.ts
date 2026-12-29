@@ -34,6 +34,11 @@ export function checkReferences(content: {
   duplicates("studies", content.studies.map((s) => s.id));
 
   for (const p of content.projects) {
+    for (const t of p.languages) {
+      if (content.technologies.find((tech) => tech.id === t)?.area !== "linguagem") {
+        errors.push(`projects/${p.slug}: "${t}" não é uma linguagem de technologies.ts`);
+      }
+    }
     for (const t of p.technologies) {
       if (!techIds.has(t)) errors.push(`projects/${p.slug}: tecnologia desconhecida "${t}" (cadastre em technologies.ts)`);
     }
