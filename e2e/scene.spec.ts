@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./fixtures";
 
 import { getVisibleSections } from "../src/lib/home-data";
 import { forceScene, frames, parkedFrames, sceneReady } from "./scene-ready";

@@ -1,4 +1,7 @@
 {
+  "Opening": {
+    "skip": "Skip intro"
+  },
   "Metadata": {
     "title": "Guilherme Martins Bezerra",
     "description": "Portfolio of Guilherme Martins Bezerra: software, AI, 3D and hardware projects.",

@@ -326,3 +326,121 @@
 [data-reduce-motion]::view-transition-new(*) {
   animation-duration: 0s !important;
 }
+
+/* Tela de abertura (#73). Só existe com o atributo que o script do <head> põe: sem JavaScript, com
+   movimento reduzido ou depois de vista, não há camada nenhuma sobre o conteúdo. */
+.opening {
+  display: none;
+}
+
+:root[data-opening] .opening {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+:root[data-opening="leaving"] .opening {
+  pointer-events: none;
+}
+
+.opening-back,
+.opening-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.opening-back {
+  background: var(--background);
+  transition: opacity 0.4s ease;
+}
+
+.opening-art {
+  transition: opacity 0.35s ease 0.2s;
+}
+
+.opening-lines path {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.opening-lines path[data-solid] {
+  fill: var(--background);
+  transition: fill-opacity 0.2s ease;
+}
+
+.opening-lines path[data-stroke^="cabo"] {
+  stroke: var(--accent-text);
+  stroke-width: 2px;
+}
+
+.opening-screen,
+.opening-light,
+.opening-name {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.opening-screen {
+  fill: var(--color-navy-900);
+}
+
+.opening-name {
+  fill: var(--color-white);
+  font-family: var(--font-instrument-serif), serif;
+}
+
+.opening[data-on] .opening-screen,
+.opening[data-on] .opening-name {
+  opacity: 1;
+}
+
+.opening[data-on] .opening-light {
+  opacity: 1;
+}
+
+/* Dissolução: o fundo, o nome e os preenchimentos somem logo, e o traço fica um instante sobre a
+   mesa em 3D. Na versão curta não há mesa por baixo para acompanhar: sai tudo junto. */
+:root[data-opening="leaving"] :is(.opening-back, .opening-art, .opening-skip) {
+  opacity: 0;
+}
+
+:root[data-opening="leaving"] :is(.opening-screen, .opening-name, .opening-light) {
+  opacity: 0;
+  transition-duration: 0.15s;
+}
+
+:root[data-opening="leaving"] .opening-lines path {
+  fill-opacity: 0;
+}
+
+.opening[data-short] .opening-art {
+  transition-delay: 0s;
+}
+
+.opening-skip {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.opening-skip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
