@@ -78,7 +78,7 @@ for (const locale of locales) {
       const response = await page.goto(`${locale.base}/questum`);
       expect(response?.status()).toBe(200);
       await expect(page.locator("h1")).toHaveText("Questum");
-      await expect(page.locator(".case-study-body h2")).toHaveCount(5);
+      await expect(page.locator(".case-study-body h2")).toHaveCount(3);
       await expect(page.locator("main")).not.toContainText("TODO");
     });
 
@@ -96,7 +96,7 @@ for (const locale of locales) {
     });
 
     test("ficha sem violações de acessibilidade (axe, WCAG A/AA)", async ({ page }) => {
-      for (const slug of ["questum", "mapa-rota-tonton", "chatbot-whatsapp-lead-intelligence"]) {
+      for (const slug of ["questum", "mapa-rota-tonton", "chatbot-whatsapp-lead-intelligence", "ai-discovery", "biblioteca-itia"]) {
         await page.goto(`${locale.base}/${slug}`);
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         expect(results.violations, slug).toEqual([]);

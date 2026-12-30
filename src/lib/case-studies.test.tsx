@@ -37,12 +37,19 @@ describe("rascunhos", () => {
 });
 
 describe("MDXContent", () => {
-  it("renderiza as seções e os componentes, sem os comentários TODO", () => {
+  it("renderiza as seções, sem os comentários TODO", () => {
     const study = getCaseStudy("questum", "pt")!;
     const html = renderToStaticMarkup(<MDXContent code={study.body} />);
-    expect(html).toContain("<h2>Intuito</h2>");
-    expect(html).toContain('role="note"');
+    expect(html).toContain("<h2>O problema</h2>");
+    expect(html).not.toContain('role="note"');
     expect(html).not.toContain("TODO");
+  });
+
+  it("oferece o componente Note aos estudos de caso", () => {
+    const Note = mdxComponents.Note as unknown as (p: { children: string }) => React.ReactElement;
+    const html = renderToStaticMarkup(<Note>Observação de teste.</Note>);
+    expect(html).toContain('role="note"');
+    expect(html).toContain("Observação de teste.");
   });
 
   it("troca <pre> pelo bloco de código focável e permite sobrescrever componentes", () => {

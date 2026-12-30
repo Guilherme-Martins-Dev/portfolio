@@ -1,28 +1,21 @@
 ---
 title: "Moodle Tiles: liberação exata"
-summary: "Banners animados e um script para o Moodle 3.11 com formato Tiles que libera cada seção do curso no dia exato, sem plugin novo nem acesso de administrador."
+summary: "Libera cada seção no dia exato, com banners animados, para cursos no Moodle, sem plugin novo nem acesso de administrador."
+role: "Desenvolvimento individual"
 updatedAt: 2026-12-30
 ---
 
-## Intuito
+## O problema
 
-Liberar cada seção de um curso no Moodle no dia exato após a matrícula, com banners animados e sem instalar nada no servidor.
-
-## Por que existe
-
-O recurso de data relativa do Moodle limita o número de dias; acima disso só aceita semanas, e a liberação cai no dia errado.
-
-## Como funciona
-
-O banner colado na descrição da seção leva o script junto. Ele lê a data de matrícula de cada aluno, mantém a seção travada com a aparência nativa até o dia certo e reconhece as seções pelo nome, por isso a sala pode ser copiada para outras turmas.
+O plugin de data relativa do Moodle limita o número de dias. Acima do limite só aceita semanas: uma seção prevista para o dia 80 abre no dia 77.
 
 ## O que dá para fazer
 
 - Usar banners animados em cada disciplina
 - Liberar conteúdo no dia exato de cada aluno
 - Copiar a sala sem reconfigurar o script
-- Gerar um calendário de avaliações com datas fixas
+- Gerar um calendário de avaliações com datas fixas (ainda falta homologar no Moodle)
 
-## Onde está
+## Como funciona
 
-Concluído, com código público. As imagens usam um curso de exemplo, com dados fictícios.
+O banner colado na descrição da seção leva o script junto. Ele lê a data de matrícula de cada aluno, mantém a seção travada com a aparência nativa até o dia certo e reconhece as seções pelo nome, por isso a sala pode ser copiada para outras turmas.

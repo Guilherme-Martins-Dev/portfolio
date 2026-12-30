@@ -13,9 +13,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "questum",
     title: "Questum",
     summary: {
-      pt: "Converte provas em .docx para o Moodle com IA, com questões no padrão ENEM. Projeto de extensão com 8 integrantes.",
-      en: "Uses AI to convert .docx exams into Moodle, with questions in the ENEM format. University extension project with 8 members.",
+      pt: "Usa IA para transformar provas em .docx em um banco de questões para o Moodle, com revisão do professor.",
+      en: "Uses AI to turn .docx exams into a Moodle question bank, with teacher review.",
     },
+    context: { pt: "Projeto de extensão", en: "University extension project" },
     status: "em-desenvolvimento",
     featured: true,
     languages: ["typescript", "python", "sql"],
@@ -31,9 +32,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "neurosim-3d",
     title: "NeuroSim 3D",
     summary: {
-      pt: "Simulador 3D de exame neurológico.",
-      en: "3D simulator of a neurological examination.",
+      pt: "Simulador 3D para estudantes de medicina treinarem o exame da paralisia facial com um paciente virtual que se move e conversa.",
+      en: "A 3D simulator where medical students practise the facial palsy exam with a virtual patient who moves and talks.",
     },
+    context: { pt: "Protótipo para congressos", en: "Prototype aimed at conferences" },
     // TODO(guilherme): confirmar a situação do resumo para a AMEE (submetido/aceito) antes de citá-lo.
     status: "em-desenvolvimento",
     featured: true,
@@ -59,9 +61,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "ai-discovery",
     title: "AI Discovery",
     summary: {
-      pt: "Diagnóstico de IA por QR Code e telão, apresentado na Feira do Conhecimento.",
-      en: "AI diagnosis via QR code and a big screen, presented at the Feira do Conhecimento.",
+      pt: "Aplicação da Feira do Conhecimento 2026: o visitante conta o que quer resolver e descobre qual IA usar e como.",
+      en: "An app for the 2026 Feira do Conhecimento: visitors describe what they want to solve and learn which AI to use, and how.",
     },
+    context: { pt: "Feira do Conhecimento 2026", en: "Feira do Conhecimento 2026" },
     links: { demo: "https://fdc.itia.ia.br/", screen: "https://fdc.itia.ia.br/telao" },
     status: "concluido",
     featured: false,
@@ -84,10 +87,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
   },
   {
     slug: "chatbot-whatsapp-lead-intelligence",
-    title: "Chatbot WhatsApp + Lead Intelligence",
+    title: "Chatbot WhatsApp",
     summary: {
-      pt: "Chatbot no WhatsApp e painel de inteligência de leads para um cliente.",
-      en: "WhatsApp chatbot and lead intelligence dashboard for a client.",
+      pt: "Protótipo de atendimento e agendamento pensado para WhatsApp.",
+      en: "Prototype of a support and scheduling assistant designed for WhatsApp.",
     },
     status: "em-desenvolvimento",
     featured: true,
@@ -97,15 +100,15 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     flow: [
       { pt: "WhatsApp", en: "WhatsApp" },
       { pt: "chatbot", en: "chatbot" },
-      { pt: "painel de leads", en: "lead dashboard" },
+      { pt: "agendamento", en: "booking" },
     ],
   },
   {
     slug: "bancada-4wd",
     title: "Bancada 4WD",
     summary: {
-      pt: "Montagem 3D de um carro robô Arduino no navegador.",
-      en: "In-browser 3D assembly of an Arduino robot car.",
+      pt: "Bancada 3D no navegador para alunos montarem, ligarem e programarem um carro robô 4WD com Arduino.",
+      en: "An in-browser 3D bench where students assemble, wire and program a 4WD Arduino robot car.",
     },
     status: "em-desenvolvimento",
     featured: true,
@@ -116,8 +119,8 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "biblioteca-itia",
     title: "Biblioteca ITIA",
     summary: {
-      pt: "Plataforma educacional em produção.",
-      en: "Educational platform in production.",
+      pt: "Biblioteca digital e plataforma de ensino do ITIA, Instituto de Tecnologia e Inteligência Artificial.",
+      en: "Digital library and learning platform of ITIA, an institute for technology and artificial intelligence.",
     },
     // TODO(guilherme): a pesquisa diz "concluído / em evolução"; confirmar o status.
     status: "concluido",
@@ -139,9 +142,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "portfolio-forevit",
     title: "Portfólio Forevit",
     summary: {
-      pt: "Portfólio profissional de infraestrutura, redes e tecnologia, redesenhado com Next.js e React.",
-      en: "Professional portfolio for infrastructure, networking and technology, redesigned with Next.js and React.",
+      pt: "Site que apresenta o trabalho de um profissional de suporte, infraestrutura e redes.",
+      en: "A website presenting the work of a support, infrastructure and networking professional.",
     },
+    context: { pt: "Trabalho para cliente", en: "Client work" },
     status: "concluido",
     featured: false,
     languages: ["typescript"],
@@ -153,17 +157,21 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "mapa-rota-tonton",
     title: "Mapa Rota Tonton",
     summary: {
-      pt: "Rotas em Messejana, Fortaleza: as ruas viram um grafo do OpenStreetMap, a TomTom informa o trânsito e o algoritmo de Dijkstra escolhe o caminho mais curto, mais rápido ou mais econômico.",
-      en: "Routes in Messejana, Fortaleza: streets become an OpenStreetMap graph, TomTom provides the traffic and Dijkstra's algorithm picks the shortest, fastest or most fuel-efficient path.",
+      pt: "Calcula em Messejana, Fortaleza, a rota mais curta, a mais rápida ou a mais econômica e mostra o percurso em 3D.",
+      en: "Finds the shortest, fastest or most fuel-efficient route in Messejana, Fortaleza, and shows the drive in 3D.",
     },
+    context: { pt: "Disciplina de Algoritmos em Grafos, UniAteneu", en: "Graph Algorithms course, UniAteneu" },
     status: "concluido",
     featured: false,
     languages: ["python", "typescript"],
-    links: { repository: "https://github.com/Guilherme-Martins-Dev/mapa-rota-tonton" },
+    links: {
+      repository: "https://github.com/Guilherme-Martins-Dev/mapa-rota-tonton",
+      demo: "https://mapa-rota-tonton.vercel.app",
+    },
     media: {
       gallery: [
         { src: "/projetos/mapa-percurso.webp", shape: "tela", caption: { pt: "O carro percorre a rota entre os prédios", en: "The car drives the route between the buildings" } },
-        { src: "/projetos/mapa-rotas.webp", shape: "tela", caption: { pt: "Três pesos, três rotas: distância, tempo e combustível", en: "Three weights, three routes: distance, time and fuel" } },
+        { src: "/projetos/mapa-rotas.webp", shape: "tela", caption: { pt: "Três critérios, três rotas: distância, tempo e combustível", en: "Three criteria, three routes: distance, time and fuel" } },
         { src: "/projetos/mapa-combustivel.webp", shape: "tela", caption: { pt: "Como o consumo depende da velocidade", en: "How fuel use depends on speed" } },
       ],
       image: "/projetos/mapa-rota-tonton.webp",
@@ -177,9 +185,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     slug: "moodle-tiles-liberacao-exata",
     title: "Moodle Tiles: liberação exata",
     summary: {
-      pt: "Banners animados e um script para o Moodle 3.11 com formato Tiles que libera cada seção do curso no dia exato, sem plugin novo nem acesso de administrador.",
-      en: "Animated banners and a script for Moodle 3.11 with the Tiles format that unlocks each course section on the exact day, with no new plugin or administrator access.",
+      pt: "Libera cada seção no dia exato, com banners animados, para cursos no Moodle, sem plugin novo nem acesso de administrador.",
+      en: "Unlocks each section on the exact day, with animated banners, for Moodle courses, with no new plugin or administrator access.",
     },
+    context: { pt: "Moodle 3.11 com formato Tiles", en: "Moodle 3.11 with the Tiles format" },
     status: "concluido",
     featured: false,
     languages: ["javascript"],
@@ -190,7 +199,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
       alt: { pt: "Banner animado de um curso de exemplo, com dados fictícios.", en: "Animated banner of a sample course, with fictional data." },
       gallery: [
         { src: "/projetos/moodle-disciplina.webp", shape: "tela", caption: { pt: "Banner de disciplina, com o prazo de liberação (dados fictícios)", en: "Subject banner with the release date (fictional data)" } },
-        { src: "/projetos/moodle-banners.webp", shape: "tela", caption: { pt: "Prévia dos banners de uma sala de exemplo", en: "Preview of the banners of a sample course" } },
+        { src: "/projetos/moodle-banners.webp", shape: "tela", caption: { pt: "Prévia dos banners de uma sala de exemplo (dados fictícios)", en: "Preview of the banners of a sample course (fictional data)" } },
       ],
     },
   },
@@ -201,9 +210,11 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
       pt: "Este site: portfólio pessoal em português e inglês, com cena 3D e animações orientadas à rolagem.",
       en: "This website: a personal portfolio in Portuguese and English, with a 3D scene and scroll-driven animations.",
     },
+    context: { pt: "Projeto pessoal", en: "Personal project" },
     status: "em-desenvolvimento",
     featured: false,
     languages: ["typescript"],
+    technologies: ["react-three-fiber"],
     links: { repository: "https://github.com/Guilherme-Martins-Dev/portfolio" },
     media: {
       gallery: [

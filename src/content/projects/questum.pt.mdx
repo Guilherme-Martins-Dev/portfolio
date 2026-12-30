@@ -1,20 +1,13 @@
 ---
 title: "Questum"
-summary: "Converte provas em .docx para o Moodle com IA, com questões no padrão ENEM. Projeto de extensão com 8 integrantes."
+summary: "Usa IA para transformar provas em .docx em um banco de questões para o Moodle, com revisão do professor."
+# TODO(guilherme): informar o papel no projeto (campo `role`).
 updatedAt: 2026-12-30
 ---
 
-## Intuito
+## O problema
 
-Ser uma ferramenta para professores: transformar provas escritas em `.docx` em um banco de questões que o Moodle importa, com revisão humana antes de qualquer exportação.
-
-## Por que existe
-
-A prova já existe no documento do professor, mas levar cada questão para o Moodle à mão é repetitivo e fácil de errar. A proposta é aproveitar o documento que já está pronto.
-
-## Como funciona
-
-O professor envia um ou mais arquivos. A IA lê cada documento e identifica enunciado, alternativas, resposta correta, justificativa, imagens e fórmulas. As questões ficam guardadas em um banco, onde podem ser conferidas e ajustadas. Só então o arquivo para o Moodle é gerado. A decisão final é do professor, não da IA.
+A prova já está no documento do professor, mas passar cada questão para o Moodle à mão é repetitivo e fácil de errar.
 
 ## O que dá para fazer
 
@@ -24,6 +17,8 @@ O professor envia um ou mais arquivos. A IA lê cada documento e identifica enun
 - Exportar no formato que o Moodle importa
 - Aplicar a prova para a turma por um endereço na internet
 
-## Onde está
+## Como funciona
 
-<Note>Projeto de extensão com 8 integrantes, em desenvolvimento.</Note>
+O professor envia um ou mais arquivos. A IA lê cada documento e identifica enunciado, alternativas, resposta correta, justificativa, imagens e fórmulas. As questões ficam guardadas em um banco, onde podem ser conferidas e ajustadas. Só então o arquivo para o Moodle é gerado. A decisão final é do professor, não da IA.
+
+{/* TODO(guilherme): confirmar com uma geração real se o Questum cria questões no padrão ENEM antes de citar isso. */}

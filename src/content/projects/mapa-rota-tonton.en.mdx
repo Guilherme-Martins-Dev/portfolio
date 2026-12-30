@@ -1,20 +1,13 @@
 ---
 title: "Mapa Rota Tonton"
-summary: "Routes in Messejana, Fortaleza: streets become an OpenStreetMap graph, TomTom provides the traffic and Dijkstra's algorithm picks the shortest, fastest or most fuel-efficient path."
+summary: "Finds the shortest, fastest or most fuel-efficient route in Messejana, Fortaleza, and shows the drive in 3D."
+role: "Development"
 updatedAt: 2026-12-30
 ---
 
-## Purpose
-
-Compute routes in Messejana, Fortaleza, and show that the best path depends on what you want to save.
-
-## Why it exists
+## The problem
 
 Shortest distance, shortest time and lowest fuel use are not always the same route. The project makes that difference visible.
-
-## How it works
-
-Streets become a graph built from OpenStreetMap, respecting one-way streets. TomTom provides traffic and Dijkstra searches the path with three different weights. The page tells the journey step by step, with a 3D car.
 
 ## What you can do
 
@@ -23,6 +16,6 @@ Streets become a graph built from OpenStreetMap, respecting one-way streets. Tom
 - Follow how the algorithm decides
 - Explore the map in Portuguese or English
 
-## Where it stands
+## How it works
 
-Done and online, with public code.
+OpenStreetMap streets become a directed graph that respects one-way streets. TomTom provides traffic, and Dijkstra's algorithm searches with three criteria: distance, time and fuel.

@@ -16,7 +16,7 @@ import { Link } from "@/i18n/navigation";
 import { htmlLang, routing } from "@/i18n/routing";
 import { getVisibleCaseStudies } from "@/lib/case-studies";
 import { getTechnologies } from "@/lib/home-data";
-import { formatPartialDate, projectTechIds } from "@/lib/home-sections";
+import { projectTechIds } from "@/lib/home-sections";
 import { localizedMetadata } from "@/lib/page-metadata";
 import { NOT_FOUND_SLUG, projectLinks, projectPage } from "@/lib/projects-catalog";
 import { creativeWorkJsonLd, jsonLdScript, localizedUrl } from "@/lib/seo";
@@ -88,11 +88,18 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
     profile.name,
   );
 
-  const code = project.confidential
-    ? tProjects("confidential")
-    : links.some(({ kind }) => kind === "repository")
-      ? t("codePublic")
-      : undefined;
+  // Ficha técnica: só entra a linha que tem dado (D08). `role` vem do MDX; o resto, de projects.ts.
+  const specs: { term: string; value: ReactNode }[] = [];
+  if (study?.role) specs.push({ term: t("role"), value: <span lang={contentLang}>{study.role}</span> });
+  if (project.context) specs.push({ term: t("context"), value: project.context[locale] });
+  if (project.teamSize) specs.push({ term: t("team"), value: t("teamSize", { count: project.teamSize }) });
+  if (project.start || project.end) {
+    specs.push({ term: t("period"), value: <DateRange start={project.start} end={project.end} locale={locale} ongoingLabel={t("ongoing")} /> });
+  }
+  if (stack.length > 0) specs.push({ term: tProjects("stack"), value: <TechList items={stack} /> });
+  if (project.confidential) specs.push({ term: t("code"), value: tProjects("confidential") });
+  // Com uma linha só, a coluna lateral ficaria vazia demais: a ficha fica numa coluna.
+  const sideBySide = specs.length >= 2;
 
   return (
     <article className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
@@ -103,30 +110,43 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         </Link>
       </nav>
 
-      <header className="flex flex-col items-start gap-5">
-        <StatusBadge status={project.status} />
-        <h1 className="font-display text-5xl sm:text-6xl">
-          <ProjectTitleTransition slug={project.slug}>{title}</ProjectTitleTransition>
-        </h1>
-        <p className="text-lg text-muted-foreground">{summary}</p>
-        {links.length > 0 && (
-          <ul className="flex flex-wrap gap-3">
-            {links.map(({ kind, href }, index) => (
-              <li key={kind}>
-                <Button asChild size="lg" variant={index === 0 ? "default" : "outline"} className="h-11">
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    {tProjects(kind)}
-                  </a>
-                </Button>
-              </li>
+      <div className={sideBySide ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8" : "flex flex-col gap-6"}>
+        <header className="flex flex-col items-start gap-4 sm:gap-5">
+          <StatusBadge status={project.status} />
+          <h1 className="font-display text-5xl sm:text-6xl">
+            <ProjectTitleTransition slug={project.slug}>{title}</ProjectTitleTransition>
+          </h1>
+          <p className="text-lg text-muted-foreground">{summary}</p>
+          {links.length > 0 && (
+            <ul className="flex flex-wrap gap-3">
+              {links.map(({ kind, href }, index) => (
+                <li key={kind}>
+                  <Button asChild size="lg" variant={index === 0 ? "default" : "outline"} className="h-11">
+                    <a href={href} target="_blank" rel="noopener noreferrer">
+                      {tProjects(kind)}
+                    </a>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
+
+        {specs.length > 0 && (
+          <dl className="text-sm">
+            {specs.map(({ term, value }) => (
+              <Spec key={term} term={term}>
+                {value}
+              </Spec>
             ))}
-          </ul>
+          </dl>
         )}
-      </header>
+      </div>
 
       {project.media && <Showcase media={project.media} locale={locale} />}
 
-      {project.flow && (
+      {/* Com estudo de caso, o texto já explica como funciona. */}
+      {!study && project.flow && (
         <section aria-labelledby="ficha-fluxo" className="flex flex-col gap-4">
           <h2 id="ficha-fluxo" className="font-display text-3xl">
             {t("flow")}
@@ -145,31 +165,6 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
           </ol>
         </section>
       )}
-
-      <dl className="grid gap-x-8 text-sm sm:grid-cols-[auto_1fr]">
-        {study?.role && (
-          <Spec term={t("role")}>
-            <span lang={contentLang}>{study.role}</span>
-          </Spec>
-        )}
-        {stack.length > 0 && (
-          <Spec term={tProjects("stack")}>
-            <TechList items={stack} />
-          </Spec>
-        )}
-        {project.teamSize && <Spec term={t("team")}>{t("teamSize", { count: project.teamSize })}</Spec>}
-        {(project.start || project.end) && (
-          <Spec term={t("period")}>
-            <DateRange start={project.start} end={project.end} locale={locale} ongoingLabel={t("ongoing")} />
-          </Spec>
-        )}
-        {code && <Spec term={t("code")}>{code}</Spec>}
-        {study?.updatedAt && (
-          <Spec term={t("updatedAt")}>
-            <time dateTime={study.updatedAt.slice(0, 10)}>{formatPartialDate(study.updatedAt.slice(0, 10), locale)}</time>
-          </Spec>
-        )}
-      </dl>
 
       {resolved?.fallback && (
         <aside role="note" data-case-study-fallback className="rounded-lg border-l-4 border-l-primary bg-card px-4 py-3 text-card-foreground">
@@ -194,7 +189,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
 /** Uma linha da tabela de especificações. */
 function Spec({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid gap-x-8 gap-y-1 border-t border-border py-3 sm:col-span-2 sm:grid-cols-subgrid sm:items-center">
+    <div className="grid grid-cols-[6.5rem_1fr] items-center gap-x-3 border-t border-border py-2">
       <dt className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{term}</dt>
       <dd>{children}</dd>
     </div>

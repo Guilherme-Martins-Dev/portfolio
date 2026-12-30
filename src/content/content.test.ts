@@ -22,7 +22,7 @@ describe("conteúdo cadastrado", () => {
     const flow = (slug: string) => projects.find((p) => p.slug === slug)?.flow?.map((step) => step.pt);
     expect(flow("ai-discovery")).toEqual(["QR Code", "diagnóstico de IA", "telão"]);
     expect(flow("questum")).toEqual(["prova .docx", "IA", "Moodle"]);
-    expect(flow("chatbot-whatsapp-lead-intelligence")).toEqual(["WhatsApp", "chatbot", "painel de leads"]);
+    expect(flow("chatbot-whatsapp-lead-intelligence")).toEqual(["WhatsApp", "chatbot", "agendamento"]);
     expect(flow("neurosim-3d")).toBeUndefined();
   });
 

@@ -191,7 +191,7 @@
 /* Corpo dos estudos de caso em MDX (/projetos/[slug]): tipografia de leitura sem plugin de prose. */
 @layer components {
   .case-study-body {
-    @apply flex w-full max-w-3xl flex-col gap-4 text-base leading-relaxed;
+    @apply flex w-full max-w-[65ch] flex-col gap-4 text-base leading-relaxed;
   }
   .case-study-body h2 {
     @apply mt-8 font-display text-3xl;

@@ -65,6 +65,8 @@ export const projectSchema = z
     title: z.string().trim().min(1),
     summary: localizedText,
     status: projectStatus,
+    /** Onde o projeto nasceu (cliente, disciplina, extensão, feira). */
+    context: localizedText.strict().optional(),
     /** Aparece em destaque na Home (de 3 a 4 projetos, ver 02-conteudo §2.3). */
     featured: z.boolean(),
     /** Repositório privado ou trabalho para cliente: mostrar arquitetura e imagens, sem código. */

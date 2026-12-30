@@ -1,20 +1,13 @@
 ---
 title: "Mapa Rota Tonton"
-summary: "Rotas em Messejana, Fortaleza: as ruas viram um grafo do OpenStreetMap, a TomTom informa o trânsito e o algoritmo de Dijkstra escolhe o caminho mais curto, mais rápido ou mais econômico."
+summary: "Calcula em Messejana, Fortaleza, a rota mais curta, a mais rápida ou a mais econômica e mostra o percurso em 3D."
+role: "Desenvolvimento"
 updatedAt: 2026-12-30
 ---
 
-## Intuito
-
-Calcular rotas em Messejana, em Fortaleza, e mostrar que o melhor caminho depende do que se quer economizar.
-
-## Por que existe
+## O problema
 
 Menor distância, menor tempo e menor gasto de combustível nem sempre são a mesma rota. O projeto torna essa diferença visível.
-
-## Como funciona
-
-As ruas viram um grafo a partir do OpenStreetMap, respeitando mão única. A TomTom informa o trânsito e o algoritmo de Dijkstra procura o caminho com três pesos diferentes. A página conta o percurso passo a passo, com um carro em 3D.
 
 ## O que dá para fazer
 
@@ -23,6 +16,6 @@ As ruas viram um grafo a partir do OpenStreetMap, respeitando mão única. A Tom
 - Acompanhar como o algoritmo decide
 - Explorar o mapa em português ou inglês
 
-## Onde está
+## Como funciona
 
-Concluído e no ar, com o código público.
+As ruas do OpenStreetMap viram um grafo dirigido, que respeita a mão única. A TomTom informa o trânsito, e o algoritmo de Dijkstra procura o caminho com três critérios: distância, tempo e consumo.
