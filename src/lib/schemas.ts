@@ -141,6 +141,8 @@ export type Study = z.infer<typeof studySchema>;
 export const profileSchema = z
   .object({
     name: z.string().trim().min(1),
+    /** Outras formas do nome pelas quais alguém pesquisaria. */
+    alternateNames: z.array(z.string().trim().min(1)).default([]),
     headline: localizedText.optional(),
     bio: localizedText.optional(),
     /** Áreas do planejamento que nenhuma tecnologia cadastrada cobre ainda; somam-se às calculadas. */

@@ -3,6 +3,7 @@ import { defineCollection, profileSchema } from "@/lib/schemas";
 // TODO(guilherme): cidade, e-mail público e LinkedIn.
 export const profile = defineCollection("profile", profileSchema, {
   name: "Guilherme Martins Bezerra",
+  alternateNames: ["Guilherme Martins"],
   headline: {
     pt: "Engenharia de Computação · Desenvolvimento Full-Stack · Inteligência Artificial",
     en: "Computer Engineering · Full-Stack Development · Artificial Intelligence",

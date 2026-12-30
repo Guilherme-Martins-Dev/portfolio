@@ -74,7 +74,7 @@ test("imagem Open Graph por idioma", async ({ request }) => {
 test("JSON-LD Person na Home", async ({ page }) => {
   await page.goto("/pt");
   const json = await page.locator('script[type="application/ld+json"]').first().textContent();
-  expect(JSON.parse(json ?? "{}")).toMatchObject({ "@type": "Person", name: "Guilherme Martins Bezerra" });
+  expect(JSON.parse(json ?? "{}")["@graph"][0]).toMatchObject({ "@type": "Person", name: "Guilherme Martins Bezerra" });
 });
 
 test("sitemap.xml com alternates em cada URL", async ({ request }) => {

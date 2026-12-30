@@ -7,6 +7,7 @@ import {
   jsonLdScript,
   localizedPath,
   personJsonLd,
+  homeJsonLd,
   siteUrl,
   SITEMAP_PAGES,
 } from "./seo";
@@ -115,6 +116,12 @@ describe("JSON-LD", () => {
       BASE,
     );
     expect(full).toMatchObject({ jobTitle: "Dev", email: "mailto:a@b.dev", sameAs: ["https://github.com/x"] });
+  });
+
+  it("a Home descreve a pessoa, o site e a página de perfil", () => {
+    const graph = homeJsonLd({ name: "Fulano", alternateNames: ["F."], links: {} }, "pt-BR", BASE)["@graph"];
+    expect(graph.map((node) => node["@type"])).toEqual(["Person", "WebSite", "ProfilePage"]);
+    expect(graph[0]).toMatchObject({ alternateName: ["F."] });
   });
 
   it("CreativeWork aponta para o Person do site e omite campos vazios", () => {

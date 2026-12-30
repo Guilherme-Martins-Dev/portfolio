@@ -96,6 +96,9 @@ type PersonInput = {
   headline?: string;
   email?: string;
   links: { github?: string; linkedin?: string };
+  alternateNames?: string[];
+  bio?: string;
+  knowsAbout?: string[];
 };
 
 /** JSON-LD `Person` só com os campos cadastrados em profile.ts (campo vazio não entra, D08). */
@@ -110,6 +113,24 @@ export function personJsonLd(profile: PersonInput, base: string = siteUrl()) {
     ...(profile.headline && { jobTitle: profile.headline }),
     ...(profile.email && { email: `mailto:${profile.email}` }),
     ...(sameAs.length > 0 && { sameAs }),
+    ...(profile.alternateNames?.length && { alternateName: profile.alternateNames }),
+    ...(profile.bio && { description: profile.bio }),
+    ...(profile.knowsAbout?.length && { knowsAbout: profile.knowsAbout }),
+  };
+}
+
+/** JSON-LD da Home: diz ao buscador que o site e a página são sobre esta pessoa. */
+export function homeJsonLd(person: PersonInput, inLanguage: string, base: string = siteUrl()) {
+  const { "@context": context, ...entity } = personJsonLd(person, base);
+  const about = { "@id": entity["@id"] };
+  const site = { "@id": `${base}/#website` };
+  return {
+    "@context": context,
+    "@graph": [
+      entity,
+      { "@type": "WebSite", ...site, url: base, name: person.name, inLanguage, publisher: about },
+      { "@type": "ProfilePage", "@id": `${base}/#profile`, url: base, name: person.name, inLanguage, mainEntity: about, isPartOf: site },
+    ],
   };
 }
 

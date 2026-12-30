@@ -45,7 +45,19 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
   // metadataBase: as URLs relativas (imagem OG gerada por idioma) viram absolutas (#24).
-  return { metadataBase: new URL(siteUrl()), title: t("title"), description: t("description") };
+  const token = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: t("title"),
+    description: t("description"),
+    applicationName: profile.name,
+    authors: [{ name: profile.name, url: siteUrl() }],
+    creator: profile.name,
+    publisher: profile.name,
+    // Sem `index`: indexar já é o padrão, e as páginas com noindex continuam valendo.
+    robots: { "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+    ...(token && { verification: { google: token } }),
+  };
 }
 
 export default async function LocaleLayout({ children }: LayoutProps<"/[locale]">) {
