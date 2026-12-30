@@ -123,6 +123,21 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         )}
       </header>
 
+      {project.media && (
+        <section aria-labelledby="ficha-demo" className="flex flex-col gap-4">
+          <h2 id="ficha-demo" className="font-display text-3xl">
+            {t("showcase")}
+          </h2>
+          {/* eslint-disable-next-line @next/next/no-img-element -- arquivo local já em webp no tamanho de exibição */}
+          <img src={project.media.image} alt={project.media.alt[locale]} loading="lazy" className="w-full rounded-lg border border-border" />
+          {project.media.video && (
+            <video controls muted loop playsInline preload="none" poster={project.media.poster} aria-label={t("video")} className="mx-auto w-full max-w-md rounded-lg border border-border">
+              <source src={project.media.video} type="video/webm" />
+            </video>
+          )}
+        </section>
+      )}
+
       {project.flow && (
         <section aria-labelledby="ficha-fluxo" className="flex flex-col gap-4">
           <h2 id="ficha-fluxo" className="font-display text-3xl">

@@ -20,18 +20,12 @@ describe("estudos de caso (Velite)", () => {
       expect(keys, `${study.slug} sem versão ${other}`).toContain(key({ slug: study.slug, locale: other }));
     }
   });
-
-  it("o exemplo do Questum é rascunho", () => {
-    expect(caseStudies.filter((s) => s.slug === "questum").every((s) => s.draft)).toBe(true);
-  });
 });
 
 describe("rascunhos", () => {
-  const draft = caseStudies.find((s) => s.draft)!;
-
   it("aparecem em desenvolvimento e somem em produção", () => {
-    expect(isVisible(draft, "development")).toBe(true);
-    expect(isVisible(draft, "production")).toBe(false);
+    expect(isVisible({ draft: true }, "development")).toBe(true);
+    expect(isVisible({ draft: true }, "production")).toBe(false);
     expect(isVisible({ draft: false }, "production")).toBe(true);
   });
 
@@ -46,7 +40,7 @@ describe("MDXContent", () => {
   it("renderiza as seções e os componentes, sem os comentários TODO", () => {
     const study = getCaseStudy("questum", "pt")!;
     const html = renderToStaticMarkup(<MDXContent code={study.body} />);
-    expect(html).toContain("<h2>Objetivo e proposta</h2>");
+    expect(html).toContain("<h2>Intuito</h2>");
     expect(html).toContain('role="note"');
     expect(html).not.toContain("TODO");
   });

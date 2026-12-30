@@ -38,6 +38,15 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     status: "em-desenvolvimento",
     featured: true,
     languages: ["typescript", "python"],
+    media: {
+      image: "/projetos/neurosim-3d.webp",
+      alt: {
+        pt: "Tela do exame: o paciente virtual responde \"Dos dois lados, doutor.\" ao lado dos comandos de movimento.",
+        en: "Exam screen: the virtual patient answers next to the movement commands.",
+      },
+      video: "/projetos/neurosim-paciente.webm",
+      poster: "/projetos/neurosim-paciente.webp",
+    },
   },
   {
     slug: "ai-discovery",
@@ -55,6 +64,13 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
       { pt: "diagnóstico de IA", en: "AI diagnosis" },
       { pt: "telão", en: "big screen" },
     ],
+    media: {
+      image: "/projetos/ai-discovery.webp",
+      alt: {
+        pt: "Página inicial do AI Discovery, com o QR Code que abre o site.",
+        en: "AI Discovery home page, with the QR code that opens the site.",
+      },
+    },
   },
   {
     slug: "chatbot-whatsapp-lead-intelligence",
@@ -97,6 +113,13 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     status: "concluido",
     featured: false,
     languages: ["typescript", "sql"],
+    media: {
+      image: "/projetos/biblioteca-itia.webp",
+      alt: {
+        pt: "Página inicial da plataforma do ITIA.",
+        en: "Home page of the ITIA platform.",
+      },
+    },
   },
   // TODO(guilherme): confirmar a situação e o texto do portfólio feito para a Forevit.
   {
@@ -109,7 +132,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     status: "concluido",
     featured: false,
     languages: ["typescript"],
-    links: { repository: "https://github.com/Forevit/NewPortifolio" },
+    links: { demo: "https://eduardoferreira.space/" },
   },
   // Os três abaixo têm código público: o resumo vem só do README de cada repositório.
   // TODO(guilherme): confirmar a situação e a autoria (sozinho ou em equipe) de cada um.
@@ -124,6 +147,13 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     featured: false,
     languages: ["python", "typescript"],
     links: { repository: "https://github.com/Guilherme-Martins-Dev/mapa-rota-tonton" },
+    media: {
+      image: "/projetos/mapa-rota-tonton.webp",
+      alt: {
+        pt: "Mapa de Messejana com uma rota traçada entre as ruas.",
+        en: "Map of Messejana with a route drawn across the streets.",
+      },
+    },
   },
   {
     slug: "moodle-tiles-liberacao-exata",
@@ -149,5 +179,12 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     featured: false,
     languages: ["typescript"],
     links: { repository: "https://github.com/Guilherme-Martins-Dev/portfolio" },
+    media: {
+      image: "/projetos/portfolio.webp",
+      alt: {
+        pt: "Página inicial deste portfólio, com a mesa em 3D.",
+        en: "Home page of this portfolio, with the 3D desk.",
+      },
+    },
   },
 ]);

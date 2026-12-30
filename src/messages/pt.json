@@ -135,6 +135,8 @@
     "clear": "Limpar filtros"
   },
   "CaseStudy": {
+    "showcase": "Demonstração",
+    "video": "Vídeo dos movimentos do paciente virtual",
     "breadcrumb": "Navegação do projeto",
     "back": "Todos os projetos",
     "role": "Papel",

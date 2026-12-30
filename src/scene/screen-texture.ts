@@ -124,7 +124,21 @@ const TITLE = 76;
 const BODY_STEP = 56;
 const DETAIL_STEP = 54;
 
-export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, aspect: number, fontFamily: string) {
+const images = new Map<string, HTMLImageElement>();
+
+/** A captura, se já carregou; senão pede o arquivo e avisa em `ready` quando chegar. */
+export function screenImage(src: string, ready: () => void) {
+  let image = images.get(src);
+  if (!image) {
+    image = new Image();
+    image.onload = ready;
+    image.src = src;
+    images.set(src, image);
+  }
+  return image.complete && image.naturalWidth > 0 ? image : null;
+}
+
+export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, aspect: number, fontFamily: string, image: HTMLImageElement | null = null) {
   const element = document.createElement("canvas");
   const width = (element.width = PROJECT_WIDTH);
   const height = (element.height = Math.round(PROJECT_WIDTH / aspect));
@@ -133,6 +147,23 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   context.textBaseline = "middle";
   const left = width * 0.05;
   const right = width * 0.96;
+
+  if (image) {
+    // A captura ocupa a tela até a faixa dos botões, cortada por baixo como uma janela de navegador.
+    const room = height * 0.8;
+    const scale = Math.max(width / image.naturalWidth, room / image.naturalHeight);
+    const crop = { w: width / scale, h: room / scale };
+    context.drawImage(image, (image.naturalWidth - crop.w) / 2, 0, crop.w, crop.h, 0, 0, width, room);
+    context.fillStyle = "rgba(127,141,179,0.35)";
+    context.fillRect(0, room, width, 3);
+    context.fillStyle = INK;
+    context.font = `700 ${SMALL}px ${fontFamily}`;
+    context.textAlign = "right";
+    context.fillText(screen.title, right, height * 0.885, width * 0.22);
+    context.textAlign = "left";
+    drawButtons(context, buttons, hovered, width, height, fontFamily);
+    return toTexture(element);
+  }
 
   // Caminho.
   context.font = `${SMALL}px ${MONO}`;
@@ -167,7 +198,12 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
   y = write([`● ${screen.status}`], detailFont, CYAN, y, DETAIL_STEP);
   write(details, detailFont, MUTED, y, DETAIL_STEP);
 
-  // Botões: um por link do card.
+  drawButtons(context, buttons, hovered, width, height, fontFamily);
+  return toTexture(element);
+}
+
+/** Botões: um por link do card. */
+function drawButtons(context: CanvasRenderingContext2D, buttons: readonly ScreenButton[], hovered: number | null, width: number, height: number, fontFamily: string) {
   context.textAlign = "center";
   context.lineWidth = 3;
   buttonRects(buttons.length).forEach((rect, index) => {
@@ -182,6 +218,4 @@ export function projectTexture(screen: ProjectScreen, buttons: readonly ScreenBu
     context.fillStyle = active ? "#070d1f" : CYAN;
     context.fillText(buttons[index].label, (rect.x + rect.w / 2) * width, (rect.y + rect.h / 2) * height + 2, rect.w * width - 24);
   });
-
-  return toTexture(element);
 }

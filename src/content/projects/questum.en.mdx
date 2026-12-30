@@ -1,40 +1,21 @@
 ---
 title: Questum
-summary: Uses AI to convert .docx exams into Moodle, with questions in the ENEM format.
-draft: true
+summary: "Uses AI to convert .docx exams into Moodle, with questions in the ENEM format. University extension project with 8 members."
+updatedAt: 2026-12-30
 ---
 
-{/* Example case study: only facts from docs/pesquisa/02-conteudo.md §2.3. Stays a draft until the real content (#23). */}
-{/* TODO(guilherme): role (frontmatter `role`), period and last update (`updatedAt`). */}
+## Purpose
 
-## Context and problem
+A tool for teachers: turning exams written in `.docx` into a question bank that Moodle can import.
 
-{/* TODO(guilherme): who it is for and which pain it solves. */}
+## Why it exists
 
-## Goal
+The exam already exists in the teacher's document. The idea is to take it to Moodle without retyping it question by question.
 
-Turn exams written in `.docx` into Moodle questions, assisted by AI, following the format of ENEM (the Brazilian national high school exam).
+## How it works
 
-## My role
+The AI reads the document and identifies the statement, options, correct answer, explanation, images and formulas. The teacher reviews and adjusts the result before exporting. The final call is the teacher's, not the AI's.
 
-Questum is a university extension project with 8 members.
+## Where it stands
 
-{/* TODO(guilherme): concrete responsibilities. */}
-
-## Architecture
-
-{/* TODO(guilherme): .docx → AI → Moodle flow diagram, data model and integrations. */}
-
-## Decisions and trade-offs
-
-{/* TODO(guilherme): 2 or 3 decisions and the reason for each. */}
-
-## Results
-
-{/* TODO(guilherme): real numbers and links. */}
-
-## Next steps
-
-<Note>In development.</Note>
-
-{/* TODO(guilherme): next steps. */}
+<Note>University extension project with 8 members, in development.</Note>

@@ -78,6 +78,11 @@ export const projectSchema = z
     start: isoDate.optional(),
     end: isoDate.optional(),
     links: links.default({}),
+    /** Demonstração real: captura mostrada no monitor e na ficha e, opcionalmente, um vídeo curto. Arquivos em public/. */
+    media: z
+      .object({ image: z.string().startsWith("/"), alt: localizedText, video: z.string().startsWith("/").optional(), poster: z.string().startsWith("/").optional() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type Project = z.infer<typeof projectSchema>;
