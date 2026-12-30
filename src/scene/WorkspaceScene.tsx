@@ -345,14 +345,12 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     window.__sceneProject = focus ? load.current.shown : undefined;
     const state = dive ? diveLerpWorld(active[a], active[b], t) : lerpWorld(active[a].world, active[b].world, t);
     setPresence(gl.domElement, state.presence * fade.current * enter.opacity);
-    const moving = world.update({
+    world.update({
       ...state,
       intro: enter,
-      dt,
       pointerX: p.x,
       pointerY: p.y,
     });
-    if (moving) settled = false;
 
     window.__sceneButtons =
       settled && focus

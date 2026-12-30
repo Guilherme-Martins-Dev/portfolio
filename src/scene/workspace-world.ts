@@ -7,7 +7,7 @@ import { createNotebook, legendTexture, roundedSlab } from "./notebook";
 import { createStation } from "./station";
 import { disposeModel, loadModels, type ModelLoader } from "./models";
 import { notebookPresence } from "./dive";
-import { damp, lerp, lerpVec3 } from "./progress";
+import { lerp, lerpVec3 } from "./progress";
 import { buttonRects, type ProjectScreen, type ScreenButton } from "./project-screen";
 import type { Screens } from "./screen-content";
 import { columnSize, drawColumn, type ColumnScene } from "./project-loaders";
@@ -39,7 +39,6 @@ export type FrameInput = WorldState & {
   /** Fases da entrada ao montar: tampa, luzes e placas. */
   intro: IntroState;
   /** Segundos desde o quadro anterior: as placas do projeto entram e saem com ele. */
-  dt: number;
   /** Cursor normalizado, -1 a 1 (já suavizado). */
   pointerX: number;
   pointerY: number;
@@ -62,14 +61,9 @@ type Slot = {
   face: THREE.MeshBasicMaterial;
   /** Tecnologia do projeto em foco: continua visível no mergulho. */
   highlighted: boolean;
-  /** 0 a 1: quanto a placa já entrou ao lado do monitor. */
-  lit: number;
   seatX: number;
 };
 
-/** Tempos das placas do projeto ao lado do monitor, em segundos. */
-const TILE_IN = 0.22;
-const TILE_OUT = 0.16;
 const CACHE_SIZE = 4;
 const COMPACT_SCALE = 1.25;
 const MONITOR_ASPECT = (MONITOR.width - 0.12) / (MONITOR.height - 0.12);
@@ -140,7 +134,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
     group.add(faceMesh);
 
     root.add(group);
-    return { panel, group, body, outline, face, highlighted: false, lit: 0, seatX: DOCK.x };
+    return { panel, group, body, outline, face, highlighted: false, seatX: DOCK.x };
   });
 
   // --- Digital Workspace: mesa, notebook, monitor e sombras ---
@@ -361,25 +355,17 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       for (const { face } of slots) face.color.copy(next.ink);
     },
 
-    /** Aplica o estado do quadro. Devolve `true` enquanto uma placa ainda entra, sai ou troca de lugar. */
+    /** Aplica o estado do quadro. */
     update(input: FrameInput) {
-      const { intro, dt } = input;
+      const { intro } = input;
       const aside = 1 - input.focus;
       let seats = 0;
-      let moving = false;
       slots.forEach((slot, index) => {
         const { panel, group, body, outline, highlighted } = slot;
-        const seatX = highlighted ? DOCK.x - DOCK.gap * seats++ : slot.seatX;
-        // Fora do mergulho não há troca a animar: a placa já nasce no lugar.
-        const settle = input.focus === 0;
-        slot.seatX = settle || slot.lit === 0 ? seatX : damp(slot.seatX, seatX, 14, dt);
-        if (Math.abs(slot.seatX - seatX) < 0.002) slot.seatX = seatX;
-        const goal = highlighted ? 1 : 0;
-        const step = dt / (highlighted ? TILE_IN : TILE_OUT);
-        slot.lit = settle ? goal : goal > slot.lit ? Math.min(1, slot.lit + step) : Math.max(0, slot.lit - step);
-        if (slot.lit !== goal || slot.seatX !== seatX) moving = true;
+        // A troca de projeto é direta, como o texto do monitor: placa que encolhe e desliza parece tremer.
+        if (highlighted) slot.seatX = DOCK.x - DOCK.gap * seats++;
 
-        const kept = slot.lit > 0;
+        const kept = highlighted;
         const out = intro.tile(index, slots.length);
         // Antes de sair, a placa não existe: a pilha apareceria atrás da tampa ainda fechada.
         group.visible = out > 0 && (kept || aside > 0);
@@ -389,7 +375,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         const dock = kept ? input.focus : 0;
         const seat: Vec3 = [slot.seatX, DESK.y + (panel.size[1] * DOCK.scale) / 2, DOCK.z];
         group.position.set(...lerpVec3(place, seat, dock));
-        group.scale.setScalar(lerp(1, DOCK.scale * slot.lit, dock));
+        group.scale.setScalar(lerp(1, DOCK.scale, dock));
       });
       lamp.intensity = lampPower * intro.power;
       screens.intensity = screensPower * intro.power;
@@ -416,8 +402,7 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
       station.setCastShadow(laptop > 0.5);
       block.opacity = Math.min(1, palette.glassOpacity + 0.3);
       blockAside.opacity = block.opacity * aside;
-      for (const { face, lit } of slots) face.opacity = (0.7 + 0.25 * input.glow) * (lit > 0 ? 1 : aside);
-      return moving;
+      for (const { face, highlighted } of slots) face.opacity = (0.7 + 0.25 * input.glow) * (highlighted ? 1 : aside);
     },
 
     dispose() {
