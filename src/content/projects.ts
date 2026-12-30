@@ -46,7 +46,7 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
       pt: "Diagnóstico de IA por QR Code e telão, apresentado na Feira do Conhecimento.",
       en: "AI diagnosis via QR code and a big screen, presented at the Feira do Conhecimento.",
     },
-    // TODO(guilherme): o projeto está no ar; informar o link da demo.
+    links: { demo: "https://fdc.itia.ia.br/", screen: "https://fdc.itia.ia.br/telao" },
     status: "concluido",
     featured: false,
     languages: ["typescript"],

@@ -75,6 +75,11 @@ describe("links do projeto", () => {
     expect(projectLinks({ confidential: false, links: {} })).toEqual([]);
   });
 
+  it("o telão vem depois da demo", () => {
+    const comTelao = { ...links, screen: "https://x.dev/telao" };
+    expect(projectLinks({ confidential: false, links: comTelao }).map(({ kind }) => kind)).toEqual(["repository", "demo", "screen"]);
+  });
+
   it("projeto confidencial nunca mostra o repositório", () => {
     expect(projectLinks({ confidential: true, links }).map(({ kind }) => kind)).toEqual(["demo"]);
   });
