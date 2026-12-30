@@ -1,3 +1,4 @@
+import { cablePaths } from "./station";
 import { describe, expect, it } from "vitest";
 
 import { projects, technologies } from "@/content";
@@ -5,7 +6,7 @@ import type { Technology } from "@/lib/schemas";
 import { chapters, type Vec3 } from "./chapters/chapters";
 import { poseFor } from "./progress";
 import { projectPoint } from "./projection";
-import { buildWorkspace, DESK, MONITOR, NOTEBOOK, ROOT_TILT, sceneTechnologies } from "./workspace-layout";
+import { buildWorkspace, DESK, MONITOR, ROOT_TILT, sceneTechnologies, stationBoxes } from "./workspace-layout";
 
 const sample: Technology[] = [
   { id: "react", name: "React", area: "frontend", logo: "/logos/react.svg" },
@@ -80,7 +81,6 @@ describe("enquadramento do Hero", () => {
   const hero = chapters[0];
   type Item = { id: string; home: Vec3; size: readonly [number, number]; yaw?: number };
   const screens: Item[] = [
-    { id: "notebook", home: [NOTEBOOK.x, NOTEBOOK.hingeY + NOTEBOOK.height / 2, 0], size: [NOTEBOOK.width, NOTEBOOK.height], yaw: NOTEBOOK.yaw },
     { id: "monitor", home: MONITOR.position, size: [MONITOR.width, MONITOR.height], yaw: MONITOR.yaw },
   ];
 
@@ -99,13 +99,36 @@ describe("enquadramento do Hero", () => {
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   };
 
+  /** Retângulo na janela de um punhado de pontos (peças deitadas e inclinadas não são um plano em pé). */
+  const bounds = (points: readonly Vec3[], aspect: number) => {
+    const fitted = poseFor(hero, 1440, 1440 / aspect);
+    const projected = points.map((point) => projectPoint(point, fitted, aspect, hero.world.turn, ROOT_TILT));
+    const xs = projected.map((p) => p.x);
+    const ys = projected.map((p) => p.y);
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  };
+
   for (const [name, aspect] of [["1024×768", 4 / 3], ["1425×900", 1425 / 900], ["1440×900", 1.6], ["1280×720", 16 / 9], ["1920×897", 1920 / 897]] as const) {
     const items: Item[] = [...screens, ...buildWorkspace(sceneTechnologies(technologies, projects))];
     const pose = poseFor(hero, 1440, 1440 / aspect);
 
+    const boxes = (ratio: number) => [
+      ...items.map((item) => ({ id: item.id, box: rect(item, ratio) })),
+      ...stationBoxes().map(({ id, points }) => ({ id, box: bounds(points, ratio) })),
+    ];
+
+    it(`${name}: os cabos ficam na mesa, ao lado do texto`, () => {
+      for (const path of Object.values(cablePaths())) {
+        for (const point of path) expect(point[1]).toBeGreaterThanOrEqual(DESK.y);
+        const box = bounds(path, aspect);
+        expect(box.minX).toBeGreaterThanOrEqual(-0.08);
+        expect(box.minY).toBeGreaterThanOrEqual(-1);
+      }
+    });
+
     it(`${name}: nada invade a coluna do texto nem sai da tela`, () => {
-      for (const item of items) {
-        const box = rect(item, aspect);
+      for (const item of boxes(aspect)) {
+        const box = item.box;
         expect(box.minX, item.id).toBeGreaterThanOrEqual(-0.08);
         expect(box.maxX, item.id).toBeLessThanOrEqual(0.96);
         expect(box.minY, item.id).toBeGreaterThanOrEqual(-1);
@@ -127,10 +150,9 @@ describe("enquadramento do Hero", () => {
 
     it(`${name}: nenhuma peça encobre outra nem a tela`, () => {
       const overlaps: string[] = [];
-      items.forEach((a, i) => {
-        for (const b of items.slice(i + 1)) {
-          const p = rect(a, aspect);
-          const q = rect(b, aspect);
+      boxes(aspect).forEach((a, i, all) => {
+        for (const b of all.slice(i + 1)) {
+          const [p, q] = [a.box, b.box];
           if (p.minX < q.maxX && q.minX < p.maxX && p.minY < q.maxY && q.minY < p.maxY) overlaps.push(`${a.id} × ${b.id}`);
         }
       });

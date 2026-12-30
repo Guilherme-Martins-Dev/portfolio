@@ -26,8 +26,70 @@ export type WorkspacePanel = {
 
 /** Tampo: `y` é a superfície em que os objetos se apoiam. */
 export const DESK = { width: 7.4, depth: 3.5, y: -1.22, z: 0.7 } as const;
-/** Notebook: a dobradiça fica em (x, hingeY, 0); a tela sobe dela e o teclado avança em +z. */
-export const NOTEBOOK = { x: -1.2, yaw: 0.12, width: 3.4, height: 2.15, depth: 2.2, thickness: 0.12, hingeY: -1.1 } as const;
+/**
+ * Notebook sobre o suporte (1 unidade ≈ 19 cm): a dobradiça fica em (x, hingeY, hingeZ); a base avança
+ * dela em +z, inclinada `tilt` radianos (a frente mais baixa), e a tela sobe.
+ */
+export const NOTEBOOK = {
+  x: -1.2,
+  yaw: 0.12,
+  width: 2.2,
+  height: 1.44,
+  depth: 1.5,
+  thickness: 0.09,
+  hingeY: -0.48,
+  hingeZ: -0.2,
+  tilt: 0.21,
+  screenWidth: 2.1,
+  screenHeight: 1.31,
+  /** Eixo da tampa acima do tampo da base, aberta (encostada) e fechada (livre das teclas). */
+  lidY: 0.008,
+  lidClosedY: 0.035,
+  /** Ângulo da tampa aberta em relação à vertical do mundo; negativo, inclinada para trás. */
+  lidOpen: -0.14,
+} as const;
+/** Suporte: chapa apoiada na mesa (`z` em coordenadas do conjunto) e braços até a base, em `x`. */
+export const STAND = { width: 1.7, back: -0.05, front: 0.84, height: 0.045, armX: 0.72, armWidth: 0.17, armFrontZ: 1.4, armBackZ: 0.5 } as const;
+/** Teclado externo com fio, à frente do suporte. `x` e `z` são o centro. */
+export const KEYBOARD = { x: -1.3, z: 2.08, width: 1.7, depth: 0.64, height: 0.065, tilt: 0.05, yaw: 0.05 } as const;
+/** Mouse com fio, à direita do teclado. */
+export const MOUSE = { x: 0.1, z: 2.1, width: 0.36, depth: 0.58, height: 0.19, yaw: -0.08, pitch: 0.2 } as const;
+/** Portas laterais onde os cabos entram, em coordenadas da base: `side` -1 é a esquerda. */
+export const PORT = { z: 0.45, teclado: -1, mouse: 1 } as const;
+
+const turnX = ([x, y, z]: Vec3, angle: number): Vec3 => [x, y * Math.cos(angle) - z * Math.sin(angle), y * Math.sin(angle) + z * Math.cos(angle)];
+const turnY = ([x, y, z]: Vec3, angle: number): Vec3 => [x * Math.cos(angle) + z * Math.sin(angle), y, z * Math.cos(angle) - x * Math.sin(angle)];
+const move = ([x, y, z]: Vec3, [dx, dy, dz]: Vec3): Vec3 => [x + dx, y + dy, z + dz];
+
+/** Ponto da base do notebook (y = 0 no tampo, z a partir da dobradiça) em coordenadas do conjunto. */
+export const laptopPoint = (point: Vec3): Vec3 =>
+  move(turnY(move(turnX(point, NOTEBOOK.tilt), [0, NOTEBOOK.hingeY, NOTEBOOK.hingeZ]), NOTEBOOK.yaw), [NOTEBOOK.x, 0, 0]);
+
+const corners = (xs: readonly number[], ys: readonly number[], zs: readonly number[]): Vec3[] =>
+  xs.flatMap((x) => ys.flatMap((y) => zs.map((z): Vec3 => [x, y, z])));
+
+/** Cantos das peças da estação, já inclinadas e giradas: o teste de enquadramento projeta estes pontos. */
+export function stationBoxes() {
+  const { width, depth, thickness, height, lidY, lidOpen, tilt } = NOTEBOOK;
+  const half = width / 2;
+  const base = corners([-half, half], [-thickness, 0], [0, depth]);
+  const lid = corners([-half, half], [0, height], [0]).map((point) => move(turnX(point, lidOpen - tilt), [0, lidY, 0]));
+  const laptop = [...base, ...lid].map(laptopPoint);
+  // O suporte apoia a base: a chapa dele fica na mesa, por baixo do notebook.
+  const stand = corners([-STAND.width / 2, STAND.width / 2], [0, STAND.height], [STAND.back, STAND.front]).map(([x, y, z]): Vec3 =>
+    move(turnY([x, 0, z], NOTEBOOK.yaw), [NOTEBOOK.x, DESK.y + y, 0]),
+  );
+  const onDesk = (piece: typeof KEYBOARD | typeof MOUSE) =>
+    corners([-piece.width / 2, piece.width / 2], [0, piece.height], [-piece.depth / 2, piece.depth / 2]).map((point) =>
+      move(turnY(point, piece.yaw), [piece.x, DESK.y, piece.z]),
+    );
+  return [
+    { id: "notebook", points: [...laptop, ...stand] },
+    { id: "teclado", points: onDesk(KEYBOARD) },
+    { id: "mouse", points: onDesk(MOUSE) },
+  ];
+}
+
 /** Segundo monitor, à direita; `position` é o centro da tela. */
 export const MONITOR = { width: 2.5, height: 1.5, position: [1.95, -0.02, -0.15] as Vec3, yaw: -0.24 } as const;
 /** No mergulho, as placas do projeto em foco pousam na mesa, entre os cards e o pé do monitor, em miniatura. */
@@ -66,13 +128,14 @@ function slot(index: number): Vec3 {
 
 /**
  * As tecnologias que ganham placa: no máximo uma camada do arco. Primeiro os destaques, depois as mais
- * usadas nos projetos da Home; empate, a ordem do cadastro. As outras continuam no site, em texto.
+ * usadas nos projetos da Home; empate, quem tem logo e depois a ordem do cadastro. As outras continuam no site, em texto.
  */
 export function sceneTechnologies(technologies: readonly Technology[], projects: Project[]): Technology[] {
   const { completed, inProgress } = splitFeaturedProjects(projects);
   const used = [...completed, ...inProgress].flatMap(projectTechIds);
   const weight = ({ id, destaque }: Technology) => (destaque ? Infinity : used.filter((item) => item === id).length);
-  return technologies.toSorted((a, b) => (weight(a) === weight(b) ? 0 : weight(b) - weight(a))).slice(0, ARC.length);
+  const logo = (tech: Technology) => (tech.logo ? 1 : 0);
+  return technologies.toSorted((a, b) => (weight(a) === weight(b) ? logo(b) - logo(a) : weight(b) - weight(a))).slice(0, ARC.length);
 }
 
 export function buildWorkspace(items: readonly Technology[]): WorkspacePanel[] {

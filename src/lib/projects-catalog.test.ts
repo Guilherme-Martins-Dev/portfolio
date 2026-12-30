@@ -79,9 +79,9 @@ describe("links do projeto", () => {
     expect(projectLinks({ confidential: true, links }).map(({ kind }) => kind)).toEqual(["demo"]);
   });
 
-  it("só têm repositório os projetos de código público do dono", () => {
+  it("só têm repositório os projetos de código público, do dono ou feitos por ele", () => {
     const withCode = projects.filter((p) => p.links.repository).map((p) => p.slug);
-    expect(withCode.toSorted()).toEqual(["mapa-rota-tonton", "moodle-tiles-liberacao-exata", "portfolio"]);
+    expect(withCode.toSorted()).toEqual(["mapa-rota-tonton", "moodle-tiles-liberacao-exata", "portfolio", "portfolio-forevit"]);
   });
 });
 

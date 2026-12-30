@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { projects, technologies } from "@/content";
 import { useReducedMotion } from "@/motion/use-reduced-motion";
 import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from "./chapters/chapters";
-import { createSwap, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, stepSwap, swapLook } from "./dive";
+import { createLoad, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, loadPending, loadProgress, stepLoad } from "./dive";
 import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introState } from "./intro";
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
 import { projectFocus } from "./project-focus";
@@ -118,9 +118,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     // A fonte do site pode chegar depois do primeiro desenho.
     void document.fonts?.ready.then(() => {
       shown.current = "";
+      world.forgetProjects();
       invalidate();
     });
-  }, [invalidate]);
+  }, [invalidate, world]);
   useEffect(() => invalidate(), [locale, invalidate]);
   // Modelos 3D: só fora do celular, depois da cena básica.
   const desktop = size.width >= MOBILE_BREAKPOINT;
@@ -156,8 +157,12 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
 
   // Mergulho em Projetos: o monitor mostra o projeto em foco e responde ao mouse.
   const dive = diveActive(size.width, reducedMotion);
-  const swap = useRef(createSwap());
+  const load = useRef(createLoad());
+  /** Projetos cujo carregamento já tocou nesta visita ao site. */
+  const seen = useRef(new Set<string>());
   const drawnProject = useRef("");
+  /** Último quadro desenhado da coluna (projeto e andamento), para não subir a textura à toa. */
+  const drawnColumn = useRef("");
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const buttonAt = useCallback(
     (clientX: number, clientY: number) => {
@@ -166,7 +171,10 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       if (links.length === 0 || !sceneScroll.visible() || Math.abs(smooth.current - index) > POINTER_RANGE) return null;
       raycaster.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2), camera);
       const point = world.screenUv(raycaster);
-      return point && (hitButton(buttonRects(links.length), point.u, point.v) ?? 0);
+      if (!point) return null;
+      // Com a tela ainda no projeto anterior (rajada), os botões dela não valem: só a ficha do card em foco.
+      if (load.current.shown !== projectFocus.get()?.slug) return 0;
+      return hitButton(buttonRects(links.length), point.u, point.v) ?? 0;
     },
     [camera, raycaster, world],
   );
@@ -247,7 +255,9 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     }
 
     // Scroll suavizado (ou direto, com movimento reduzido).
-    smooth.current = reducedMotion ? target : damp(smooth.current, target, 5.2, dt);
+    // Chegando em Projetos a câmera assenta mais depressa: depois de uma rolagem rápida ela ficava deslizando.
+    const diving = dive && target === sceneScroll.chapters().indexOf(DIVE_CHAPTER);
+    smooth.current = reducedMotion ? target : damp(smooth.current, target, diving ? 9 : 5.2, dt);
     let settled = Math.abs(target - smooth.current) < 0.0005;
     if (settled) smooth.current = target;
     if (fade.current !== (visible ? 1 : 0)) settled = false;
@@ -284,30 +294,47 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     if (key !== shown.current) {
       shown.current = key;
       world.showScreens(screenFor(id, locale), font());
-      swap.current = createSwap();
+      load.current = createLoad();
       drawnProject.current = "";
+      drawnColumn.current = "";
     }
     if (focus) {
-      const due = stepSwap(swap.current, focus.slug, dt);
-      // Botão aceso ou link novo redesenham o mesmo projeto na hora, sem transição.
-      const look = `${focus.slug}:${hovered.current}:${JSON.stringify(focus.links)}`;
-      if (due || (swap.current.shown === focus.slug && look !== drawnProject.current)) {
+      const now = performance.now();
+      const swapped = stepLoad(load.current, focus.slug, now, seen.current);
+      const current = load.current.shown;
+      // Botão aceso ou link novo redesenham o mesmo projeto na hora, sem carregamento.
+      const links = current === focus.slug ? focus.links : null;
+      const look = links ? `${current}:${locale}:${hovered.current}:${JSON.stringify(links)}` : drawnProject.current;
+      const project = projectScreenFor(current, locale);
+      if (project && links && (swapped || look !== drawnProject.current)) {
         drawnProject.current = look;
-        const project = projectScreenFor(focus.slug, locale);
-        if (project) world.showProject(project, focus.links, hovered.current, font());
+        world.showProject(look, project, links, hovered.current, font());
       }
-      if (swap.current.clock < 1) settled = false;
+      if (project) {
+        const t = loadProgress(load.current, now);
+        const fading = load.current.kind === "fade";
+        // Marcado aqui também: saindo de Projetos, a troca é recriada sem passar por `stepLoad`.
+        if (load.current.kind === "motif" && t >= 1) seen.current.add(current);
+        const frame = `${current}:${locale}:${load.current.start}:${t}`;
+        if (frame !== drawnColumn.current) {
+          drawnColumn.current = frame;
+          // Na revisita o desenho já vem completo e só aparece.
+          world.showColumn({ slug: current, flow: project.flow, fontFamily: font(), alpha: fading ? t : 1 }, fading ? 1 : t);
+        }
+      }
+      if (loadPending(load.current, now)) settled = false;
     }
-    window.__sceneProject = focus ? swap.current.shown : undefined;
+    window.__sceneProject = focus ? load.current.shown : undefined;
     const state = dive ? diveLerpWorld(active[a], active[b], t) : lerpWorld(active[a].world, active[b].world, t);
     setPresence(gl.domElement, state.presence * fade.current * enter.opacity);
-    world.update({
+    const moving = world.update({
       ...state,
       intro: enter,
-      monitorLook: focus ? swapLook(swap.current) : { opacity: 1, reveal: 1 },
+      dt,
       pointerX: p.x,
       pointerY: p.y,
     });
+    if (moving) settled = false;
 
     window.__sceneButtons =
       settled && focus

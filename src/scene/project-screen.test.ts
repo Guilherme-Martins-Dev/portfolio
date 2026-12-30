@@ -17,10 +17,15 @@ describe("tela do projeto em foco", () => {
     expect(projectScreen(published, "questum", "en")!).toMatchObject({ path: "projects / questum", flow: [".docx exam", "AI", "Moodle"] });
   });
 
+  it("a Bancada 4WD e o portfólio feito para a Forevit chegam ao monitor", () => {
+    expect(projectScreen(published, "bancada-4wd", "pt")!.title).toBe("Bancada 4WD");
+    expect(projectScreen(published, "portfolio-forevit", "en")!).toMatchObject({ title: "Portfólio Forevit", status: "Completed" });
+  });
+
   it("linha sem dado não aparece, e projeto que não está na Home não tem tela", () => {
     expect(projectScreen(published, "neurosim-3d", "pt")!).toMatchObject({ details: ["TypeScript · Python"], flow: [] });
     expect(projectScreen(published, "chatbot-whatsapp-lead-intelligence", "pt")!.details).toContain("Projeto para cliente: código privado");
-    expect(projectScreen(published, "bancada-4wd", "pt")).toBeNull();
+    expect(projectScreen(published, "portfolio", "pt")).toBeNull();
     expect(projectScreen(published, "nao-existe", "pt")).toBeNull();
   });
 });
