@@ -39,7 +39,8 @@ export default defineConfig({
       testMatch: SCENE_SPEC,
       fullyParallel: false,
       workers: 1,
-      timeout: 120_000,
+      // O teste que rola por todos os projetos cresce com o número deles (o de 1920×1080 passou de 120 s).
+      timeout: 180_000,
       use: { ...devices["Desktop Chrome"], launchOptions: { executablePath, args: ["--enable-unsafe-swiftshader"] } },
     },
   ],
