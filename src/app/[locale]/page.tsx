@@ -8,10 +8,11 @@ import { Projects } from "@/components/home/projects";
 import { Events, Experience } from "@/components/home/timeline-sections";
 import { HomeSection } from "@/components/layout/home-section";
 import { SectionDots } from "@/components/layout/section-dots";
-import { profile } from "@/content";
+import { profile, technologies } from "@/content";
 import { getVisibleSections } from "@/lib/home-data";
 import { localizedMetadata } from "@/lib/page-metadata";
-import { jsonLdScript, personJsonLd, type Locale } from "@/lib/seo";
+import { htmlLang } from "@/i18n/routing";
+import { homeJsonLd, jsonLdScript, type Locale } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
@@ -24,7 +25,15 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">) {
 export default async function Home({ params }: PageProps<"/[locale]">) {
   const locale = (await params).locale as Locale;
   const sections = getVisibleSections();
-  const person = personJsonLd({ ...profile, headline: profile.headline?.[locale] });
+  const person = homeJsonLd(
+    {
+      ...profile,
+      headline: profile.headline?.[locale],
+      bio: profile.bio?.[locale],
+      knowsAbout: technologies.map(({ name }) => name),
+    },
+    htmlLang[locale],
+  );
 
   return (
     <>
