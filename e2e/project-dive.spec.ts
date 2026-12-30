@@ -203,7 +203,9 @@ test("só com o teclado: Tab traz o projeto para a tela, Enter abre a ficha e Vo
   const list = await slugs(page);
   await scrollToProject(page, list[0]);
   await cards(page).nth(0).locator("[data-sheet-link]").focus();
-  await page.keyboard.press("Tab");
+  // O primeiro card pode ter links externos antes de o foco chegar ao segundo.
+  const next = cards(page).nth(1).locator("[data-sheet-link]");
+  for (let i = 0; i < 6 && !(await next.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
   await expectProject(page, list[1]);
   await expect(cards(page).nth(1).locator("[data-sheet-link]")).toBeFocused();
   const before = await page.evaluate(() => window.scrollY);
