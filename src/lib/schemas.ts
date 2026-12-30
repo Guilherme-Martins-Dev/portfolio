@@ -24,6 +24,7 @@ const links = z
   .object({
     repository: z.url().optional(),
     demo: z.url().optional(),
+    screen: z.url().optional(),
     devpost: z.url().optional(),
     photos: z.url().optional(),
     certificate: z.url().optional(),

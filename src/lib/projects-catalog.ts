@@ -71,13 +71,14 @@ export function resolveCaseStudy(
   return other ? { study: other, fallback: true } : undefined;
 }
 
-export type ProjectLink = { kind: "repository" | "demo"; href: string };
+export type ProjectLink = { kind: "repository" | "demo" | "screen"; href: string };
 
 /** Links externos do projeto. O repositório de projeto confidencial nunca sai, mesmo que esteja cadastrado. */
 export function projectLinks({ confidential, links }: Pick<Project, "confidential" | "links">): ProjectLink[] {
   return [
     ...(links.repository && !confidential ? [{ kind: "repository" as const, href: links.repository }] : []),
     ...(links.demo ? [{ kind: "demo" as const, href: links.demo }] : []),
+    ...(links.screen ? [{ kind: "screen" as const, href: links.screen }] : []),
   ];
 }
 

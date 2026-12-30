@@ -91,6 +91,7 @@
     "repository": "View code on GitHub",
     "repositoryShort": "GitHub",
     "demo": "View live",
+    "screen": "View big screen",
     "confidential": "Client project: private code",
     "viewAll": "See all projects ({count})"
   },
@@ -189,7 +190,8 @@
       "photos": "Photos",
       "certificate": "Certificate",
       "repository": "Repository",
-      "demo": "View online"
+      "demo": "View online",
+      "screen": "View big screen"
     }
   },
   "StudiesPage": {

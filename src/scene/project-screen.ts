@@ -23,7 +23,7 @@ export type ProjectScreen = {
 };
 
 /** Um botão da tela: espelho de um link que existe no card. O primeiro é sempre a ficha (`details`). */
-export type ScreenButton = { kind: "details" | "repository" | "demo"; label: string };
+export type ScreenButton = { kind: "details" | "repository" | "demo" | "screen"; label: string };
 
 const messages = { pt, en };
 /** Mais que isto e as placas invadem a coluna dos cards. */
