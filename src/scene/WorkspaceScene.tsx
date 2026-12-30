@@ -10,6 +10,7 @@ import { chapters, MOBILE_BREAKPOINT, type CameraPose, type SceneChapter } from 
 import { createLoad, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, loadPending, loadProgress, stepLoad } from "./dive";
 import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introState } from "./intro";
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
+import { isOpening, markLoaded } from "./loading-signal";
 import { projectFocus } from "./project-focus";
 import { buttonRects, hitButton, projectScreenFor } from "./project-screen";
 import { createQualityGovernor, DPR_STEPS } from "./quality";
@@ -109,6 +110,7 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
 
   const world = useMemo(() => createWorkspaceWorld(buildWorkspace(sceneTechnologies(technologies, projects))), []);
   useEffect(() => () => world.dispose(), [world]);
+  useEffect(() => markLoaded("scene"), []);
   useEffect(() => world.attachEnvironment(gl, scene), [world, gl, scene]);
   useEffect(() => world.loadFaces(getComputedStyle(document.body).fontFamily || "sans-serif", invalidate), [world, invalidate]);
   // Telas: redesenhadas só quando muda o capítulo ou o idioma.
@@ -129,10 +131,18 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     // A entrada só começa com a mesa pronta; modelo lento ou perdido não a segura além do teto.
     const begin = () => {
       modelsReady.current = true;
+      markLoaded("models");
       invalidate();
     };
     const timer = window.setTimeout(begin, INTRO_MAX_WAIT_MS);
-    const cancel = world.loadModels(desktop ? MOBILE_BREAKPOINT : 0, invalidate, begin);
+    const cancel = world.loadModels(
+      desktop ? MOBILE_BREAKPOINT : 0,
+      () => {
+        markLoaded("model");
+        invalidate();
+      },
+      begin,
+    );
     return () => {
       window.clearTimeout(timer);
       cancel();
@@ -266,14 +276,22 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
     const entry = intro.current;
     if (entry.mode === "waiting") {
       smooth.current = target;
-      if (modelsReady.current) entry.mode = target > 0 || !visible ? "fade" : "full";
-      else settled = true;
+      if (modelsReady.current) {
+        entry.mode = target > 0 || !visible ? "fade" : "full";
+        // Atrás da abertura não há entrada: a mesa já nasce na pose que o desenho dela mostra.
+        if (isOpening()) {
+          entry.clock = 1;
+          fade.current = visible ? 1 : 0;
+        }
+      } else settled = true;
     } else if (entry.clock < 1) {
       entry.clock = Math.min(1, entry.clock + dt / (entry.mode === "full" ? INTRO_SECONDS : INTRO_FADE_SECONDS));
     }
     if (reducedMotion && entry.mode !== "waiting") entry.clock = 1;
     if (entry.mode !== "waiting" && entry.clock < 1) settled = false;
     const enter = entry.mode === "fade" ? fadeState(entry.clock) : introState(entry.clock);
+
+    if (entry.mode !== "waiting" && fade.current === 1) markLoaded("frame");
 
     const p = pointer.current;
     p.x = damp(p.x, p.tx, 4, dt);

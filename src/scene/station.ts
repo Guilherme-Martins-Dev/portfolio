@@ -1,31 +1,14 @@
 import * as THREE from "three";
 
 import { block, createKeys, createLegends, flat, merged, type StationMaterials } from "./notebook";
-import { DESK, KEYBOARD, laptopPoint, MOUSE, NOTEBOOK, PORT } from "./workspace-layout";
+import { CABLE, cablePaths, DESK, KEYBOARD, laptopPoint, MOUSE, NOTEBOOK, PORT } from "./desk-dimensions";
+
+export { cablePaths };
 import type { Vec3 } from "./chapters/chapters";
 
 type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
-const CABLE = 0.013;
 const FLOOR = DESK.y + CABLE;
-
-const turned = (x: number, z: number, piece: { x: number; z: number; yaw: number }): [number, number] => [
-  piece.x + x * Math.cos(piece.yaw) + z * Math.sin(piece.yaw),
-  piece.z + z * Math.cos(piece.yaw) - x * Math.sin(piece.yaw),
-];
-
-/** Caminho de cada cabo: da porta do notebook, pela mesa, até a parte de trás da peça. */
-export function cablePaths(): Record<"teclado" | "mouse", Vec3[]> {
-  const port = (side: number, out: number, drop = 0): Vec3 =>
-    laptopPoint([side * (NOTEBOOK.width / 2 + out), -NOTEBOOK.thickness / 2 - drop, PORT.z]);
-  const desk = (x: number, z: number): Vec3 => [x, FLOOR, z];
-  const [kx, kz] = turned(-0.55, -KEYBOARD.depth / 2, KEYBOARD);
-  const [mx, mz] = turned(0, -MOUSE.depth / 2 + 0.02, MOUSE);
-  return {
-    teclado: [port(PORT.teclado, 0.1), port(PORT.teclado, 0.22, 0.04), desk(-2.58, 0.42), desk(-2.56, 0.9), desk(-2.34, 1.24), desk(kx - 0.06, kz - 0.14), [kx, DESK.y + 0.05, kz]],
-    mouse: [port(PORT.mouse, 0.1), port(PORT.mouse, 0.22, 0.04), desk(0.27, 0.28), desk(0.34, 0.75), desk(0.17, 1.22), desk(mx, mz - 0.1), [mx, DESK.y + 0.06, mz]],
-  };
-}
 
 /** Curva pelos pontos do caminho, sem deixar o cabo afundar no tampo entre um ponto e outro. */
 export function cableCurve(points: readonly Vec3[]) {

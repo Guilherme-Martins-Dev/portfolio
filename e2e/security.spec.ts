@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./fixtures";
 
 test("cabeçalhos de segurança, sem X-Powered-By", async ({ request }) => {
   const headers = (await request.get("/pt")).headers();

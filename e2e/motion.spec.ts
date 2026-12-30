@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./fixtures";
 
 // Movimento reduzido e botão "Reduzir efeitos" (#19). Roda nos dois projetos: com e sem
 // prefers-reduced-motion emulado.

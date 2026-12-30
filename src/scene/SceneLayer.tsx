@@ -6,7 +6,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { routing } from "@/i18n/routing";
 import { MOBILE_BREAKPOINT } from "./chapters/chapters";
+import { markLoaded } from "./loading-signal";
 import { SceneFallback } from "./SceneFallback";
+import { hasWebGL } from "./webgl";
 
 // Three.js só entra neste chunk, carregado no cliente depois do primeiro desenho: nunca no
 // bundle inicial e nunca no servidor. O LCP é o título do Hero, não a cena.
@@ -20,24 +22,6 @@ function subscribeWide(listener: () => void) {
   const query = wideQuery();
   query.addEventListener("change", listener);
   return () => query.removeEventListener("change", listener);
-}
-
-/** WebGL emulado no processador: a cena existiria, mas a página travaria. */
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|basic render/i;
-
-/** Só WebGL 2 com placa de vídeo. O contexto de teste é liberado: o navegador limita quantos existem. */
-function hasWebGL(): boolean {
-  if (window.__forceScene) return true;
-  try {
-    const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-    if (!context) return false;
-    const info = context.getExtension("WEBGL_debug_renderer_info");
-    const renderer = String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER));
-    context.getExtension("WEBGL_lose_context")?.loseContext();
-    return !SOFTWARE_RENDERER.test(renderer);
-  } catch {
-    return false;
-  }
 }
 
 /** O que a pessoa está lendo: o card em foco ou a seção sob o meio da janela. */
@@ -84,21 +68,23 @@ export function SceneLayer() {
   useEffect(() => {
     if (!isHome || !wide) return;
     // A detecção é imediata, para o layout de Projetos se decidir antes de ser visto; o resto espera a
-    // página ficar ociosa.
+    // página ficar ociosa. Com a abertura na tela não há o que esperar: ela acompanha este carregamento.
     const supported = hasWebGL();
     if (!supported) leaveDive();
     const start = () => (supported ? setReady(true) : setFailed(true));
-    if (typeof window.requestIdleCallback === "function") {
+    const opening = document.documentElement.hasAttribute("data-opening");
+    if (!opening && typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(start, { timeout: 2000 });
       return () => window.cancelIdleCallback(id);
     }
-    const id = window.setTimeout(start, 300);
+    const id = window.setTimeout(start, opening ? 0 : 300);
     return () => window.clearTimeout(id);
   }, [isHome, wide]);
 
   const lose = useCallback(() => {
     leaveDive();
     setFailed(true);
+    markLoaded("failed");
   }, []);
 
   return (

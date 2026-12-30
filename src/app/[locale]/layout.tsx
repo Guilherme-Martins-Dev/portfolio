@@ -11,6 +11,9 @@ import { MAIN_CONTENT_ID } from "@/components/layout/sections";
 import { SkipLink } from "@/components/layout/skip-link";
 import { themeScript } from "@/components/shared/theme-script";
 import { VercelInsights } from "@/components/shared/vercel-insights";
+import { profile } from "@/content";
+import { Opening } from "@/features/opening/opening";
+import { openingScript } from "@/features/opening/script";
 import { reduceMotionScript } from "@/motion/preference";
 import { SceneLayer } from "@/scene/SceneLayer";
 import { htmlLang, routing } from "@/i18n/routing";
@@ -49,6 +52,8 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
   const locale = await rootLocale();
   if (!hasLocale(routing.locales, locale)) notFound();
 
+  const t = await getTranslations("Opening");
+
   return (
     <html
       lang={htmlLang[locale]}
@@ -59,8 +64,11 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: reduceMotionScript }} />
+        <script dangerouslySetInnerHTML={{ __html: openingScript }} />
       </head>
       <body className="min-h-full flex flex-col">
+        {/* Primeiro no documento: o "Pular" é o primeiro Tab enquanto a abertura cobre a Home. */}
+        <Opening skipLabel={t("skip")} name={profile.name} />
         {/* Único canvas WebGL do projeto: montado aqui, uma vez, atrás do conteúdo (briefing). */}
         <SceneLayer />
         <NextIntlClientProvider>

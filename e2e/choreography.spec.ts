@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./fixtures";
 
 // Coreografia de scroll dos capítulos (#21): tudo legível em repouso, nada escondido com
 // movimento reduzido, contagem termina no valor real, sem pin no celular.
