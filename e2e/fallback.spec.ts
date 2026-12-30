@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./fixtures";
 
 // Sem WebGL, ou com WebGL só no processador, a cena vira uma imagem estática: nenhum canvas.
 

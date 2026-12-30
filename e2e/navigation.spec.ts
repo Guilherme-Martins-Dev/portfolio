@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+import { test } from "./fixtures";
 
 import { MENU_SECTIONS } from "../src/components/layout/sections";
 import { getVisibleSections } from "../src/lib/home-data";
