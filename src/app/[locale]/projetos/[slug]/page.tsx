@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/home/status-badge";
 import { MDXContent } from "@/components/mdx/mdx-content";
 import { DateRange } from "@/components/shared/date-range";
 import { ProjectTitleTransition, SHEET_TRANSITION } from "@/components/shared/project-title-transition";
+import { Showcase } from "@/components/projects/showcase";
 import { TechList } from "@/components/shared/tech-list";
 import { Button } from "@/components/ui/button";
 import { profile, projects } from "@/content";
@@ -94,7 +95,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
       : undefined;
 
   return (
-    <article className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+    <article className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(creativeWork) }} />
       <nav aria-label={t("breadcrumb")}>
         <Link href="/projetos" transitionTypes={SHEET_TRANSITION} className={linkClass}>
@@ -123,20 +124,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/proje
         )}
       </header>
 
-      {project.media && (
-        <section aria-labelledby="ficha-demo" className="flex flex-col gap-4">
-          <h2 id="ficha-demo" className="font-display text-3xl">
-            {t("showcase")}
-          </h2>
-          {/* eslint-disable-next-line @next/next/no-img-element -- arquivo local já em webp no tamanho de exibição */}
-          <img src={project.media.image} alt={project.media.alt[locale]} loading="lazy" className="w-full rounded-lg border border-border" />
-          {project.media.video && (
-            <video controls muted loop playsInline preload="none" poster={project.media.poster} aria-label={t("video")} className="mx-auto w-full max-w-md rounded-lg border border-border">
-              <source src={project.media.video} type="video/webm" />
-            </video>
-          )}
-        </section>
-      )}
+      {project.media && <Showcase media={project.media} locale={locale} />}
 
       {project.flow && (
         <section aria-labelledby="ficha-fluxo" className="flex flex-col gap-4">

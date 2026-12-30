@@ -80,7 +80,9 @@ export const projectSchema = z
     links: links.default({}),
     /** Demonstração real: captura mostrada no monitor e na ficha e, opcionalmente, um vídeo curto. Arquivos em public/. */
     media: z
-      .object({ image: z.string().startsWith("/"), alt: localizedText, video: z.string().startsWith("/").optional(), poster: z.string().startsWith("/").optional() })
+      .object({ image: z.string().startsWith("/"), alt: localizedText, video: z.string().startsWith("/").optional(), poster: z.string().startsWith("/").optional(), videoCaption: localizedText.optional(),
+        /** Outras imagens da ficha. O formato decide o lugar na grade: tela larga, quadrado ou celular. */
+        gallery: z.array(z.object({ src: z.string().startsWith("/"), shape: z.enum(["tela", "quadrado", "celular"]), caption: localizedText }).strict()).default([]) })
       .strict()
       .optional(),
   })

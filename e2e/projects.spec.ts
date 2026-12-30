@@ -78,7 +78,7 @@ for (const locale of locales) {
       const response = await page.goto(`${locale.base}/questum`);
       expect(response?.status()).toBe(200);
       await expect(page.locator("h1")).toHaveText("Questum");
-      await expect(page.locator(".case-study-body h2")).toHaveCount(4);
+      await expect(page.locator(".case-study-body h2")).toHaveCount(5);
       await expect(page.locator("main")).not.toContainText("TODO");
     });
 

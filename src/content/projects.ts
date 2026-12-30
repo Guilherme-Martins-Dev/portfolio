@@ -39,6 +39,13 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     featured: true,
     languages: ["typescript", "python"],
     media: {
+      videoCaption: { pt: "O paciente virtual atende aos comandos do exame: enrugar a testa, fechar os olhos, sorrir e inflar as bochechas. É observando cada movimento que o estudante decide o tipo e o lado da paralisia.", en: "The virtual patient follows the exam commands: wrinkle the forehead, close the eyes, smile and puff the cheeks. The student decides the type and side of the palsy by watching each movement." },
+      gallery: [
+        { src: "/projetos/neurosim-testa.webp", shape: "quadrado", caption: { pt: "Enrugar a testa", en: "Wrinkle the forehead" } },
+        { src: "/projetos/neurosim-olhos.webp", shape: "quadrado", caption: { pt: "Fechar os olhos", en: "Close the eyes" } },
+        { src: "/projetos/neurosim-sorriso.webp", shape: "quadrado", caption: { pt: "Sorrir", en: "Smile" } },
+        { src: "/projetos/neurosim-bochechas.webp", shape: "quadrado", caption: { pt: "Inflar as bochechas", en: "Puff the cheeks" } },
+      ],
       image: "/projetos/neurosim-3d.webp",
       alt: {
         pt: "Tela do exame: o paciente virtual responde \"Dos dois lados, doutor.\" ao lado dos comandos de movimento.",
@@ -65,6 +72,9 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
       { pt: "telão", en: "big screen" },
     ],
     media: {
+      gallery: [
+        { src: "/projetos/ai-discovery-celular.webp", shape: "celular", caption: { pt: "No celular, depois de ler o QR Code", en: "On the phone, after scanning the QR code" } },
+      ],
       image: "/projetos/ai-discovery.webp",
       alt: {
         pt: "Página inicial do AI Discovery, com o QR Code que abre o site.",
@@ -114,6 +124,9 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     featured: false,
     languages: ["typescript", "sql"],
     media: {
+      gallery: [
+        { src: "/projetos/biblioteca-itia-celular.webp", shape: "celular", caption: { pt: "Página inicial no celular", en: "Home page on a phone" } },
+      ],
       image: "/projetos/biblioteca-itia.webp",
       alt: {
         pt: "Página inicial da plataforma do ITIA.",
@@ -148,6 +161,11 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     languages: ["python", "typescript"],
     links: { repository: "https://github.com/Guilherme-Martins-Dev/mapa-rota-tonton" },
     media: {
+      gallery: [
+        { src: "/projetos/mapa-percurso.webp", shape: "tela", caption: { pt: "O carro percorre a rota entre os prédios", en: "The car drives the route between the buildings" } },
+        { src: "/projetos/mapa-rotas.webp", shape: "tela", caption: { pt: "Três pesos, três rotas: distância, tempo e combustível", en: "Three weights, three routes: distance, time and fuel" } },
+        { src: "/projetos/mapa-combustivel.webp", shape: "tela", caption: { pt: "Como o consumo depende da velocidade", en: "How fuel use depends on speed" } },
+      ],
       image: "/projetos/mapa-rota-tonton.webp",
       alt: {
         pt: "Mapa de Messejana com uma rota traçada entre as ruas.",
@@ -167,6 +185,14 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     languages: ["javascript"],
     technologies: ["moodle"],
     links: { repository: "https://github.com/Guilherme-Martins-Dev/moodle-tiles-liberacao-exata" },
+    media: {
+      image: "/projetos/moodle-banner.webp",
+      alt: { pt: "Banner animado de um curso de exemplo, com dados fictícios.", en: "Animated banner of a sample course, with fictional data." },
+      gallery: [
+        { src: "/projetos/moodle-disciplina.webp", shape: "tela", caption: { pt: "Banner de disciplina, com o prazo de liberação (dados fictícios)", en: "Subject banner with the release date (fictional data)" } },
+        { src: "/projetos/moodle-banners.webp", shape: "tela", caption: { pt: "Prévia dos banners de uma sala de exemplo", en: "Preview of the banners of a sample course" } },
+      ],
+    },
   },
   {
     slug: "portfolio",
@@ -180,6 +206,10 @@ export const projects = defineCollection("projects", z.array(projectSchema), [
     languages: ["typescript"],
     links: { repository: "https://github.com/Guilherme-Martins-Dev/portfolio" },
     media: {
+      gallery: [
+        { src: "/projetos/portfolio-monitor.webp", shape: "tela", caption: { pt: "Os projetos aparecem no monitor da mesa em 3D", en: "Projects appear on the monitor of the 3D desk" } },
+        { src: "/projetos/portfolio-lista.webp", shape: "tela", caption: { pt: "Lista com filtros por situação e tecnologia", en: "List with filters by status and technology" } },
+      ],
       image: "/projetos/portfolio.webp",
       alt: {
         pt: "Página inicial deste portfólio, com a mesa em 3D.",
