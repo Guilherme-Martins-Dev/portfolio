@@ -6,8 +6,8 @@ import { test } from "./fixtures";
 import { projects } from "../src/content/projects";
 
 // Páginas /projetos e /projetos/[slug] (#17). Os dados vêm de src/content; nada aqui fixa nomes de projetos,
-// só a estrutura. O fallback de idioma é coberto em src/lib/projects-catalog.test.ts, porque ainda não há
-// estudo de caso publicado (o do Questum é rascunho).
+// só a estrutura. O fallback de idioma é coberto em src/lib/projects-catalog.test.ts, porque os estudos
+// de caso publicados existem nos dois idiomas.
 const locales = [
   { list: "/pt/projetos", base: "/pt/projetos", title: "Projetos", status: "Situação", all: "Todos", notFound: "Página não encontrada", lang: "pt-BR" },
   { list: "/en/projects", base: "/en/projects", title: "Projects", status: "Status", all: "All", notFound: "Page not found", lang: "en" },
@@ -74,12 +74,12 @@ for (const locale of locales) {
       await expect(page.locator("html")).toHaveAttribute("lang", locale.lang);
     });
 
-    test("a ficha do Questum abre sem o texto do estudo de caso, que ainda é rascunho", async ({ page }) => {
+    test("a ficha do Questum explica o conceito, sem TODO", async ({ page }) => {
       const response = await page.goto(`${locale.base}/questum`);
       expect(response?.status()).toBe(200);
       await expect(page.locator("h1")).toHaveText("Questum");
-      await expect(page.locator(".case-study-body")).toHaveCount(0);
-      await expect(page.locator("main")).not.toContainText(/TODO|Objetivo e proposta/);
+      await expect(page.locator(".case-study-body h2")).toHaveCount(4);
+      await expect(page.locator("main")).not.toContainText("TODO");
     });
 
     test("toda ficha responde 200, com metadata própria, e só mostra código do que é público", async ({ page }) => {

@@ -209,9 +209,9 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
      * Mergulho: o projeto em foco no monitor, com um botão por link do card. As últimas telas ficam em
      * cache (projeto, idioma, botão aceso e links), para ir e voltar não desenhar nem subir textura.
      */
-    showProject(key: string, project: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, fontFamily: string) {
+    showProject(key: string, project: ProjectScreen, buttons: readonly ScreenButton[], hovered: number | null, fontFamily: string, image: HTMLImageElement | null) {
       if (disposed) return;
-      const texture = cache.get(key) ?? projectTexture(project, buttons, hovered, MONITOR_ASPECT, fontFamily);
+      const texture = cache.get(key) ?? projectTexture(project, buttons, hovered, MONITOR_ASPECT, fontFamily, image);
       cache.delete(key);
       cache.set(key, texture);
       if (monitor.screen.map !== texture) {
@@ -251,6 +251,11 @@ export function createWorkspaceWorld(panels: readonly WorkspacePanel[]) {
         monitor.column.needsUpdate = true;
       }
       monitor.column.visible = true;
+    },
+
+    /** A captura ocupa a tela inteira: a coluna do carregamento sai da frente. */
+    hideColumn() {
+      monitor.column.visible = false;
     },
 
     /** Telas em cache deixam de valer (a fonte do site chegou). */

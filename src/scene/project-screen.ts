@@ -16,6 +16,8 @@ export type ProjectScreen = {
   status: string;
   details: string[];
   flow: string[];
+  /** Captura real do projeto; sem ela, a tela mostra o texto. */
+  image?: string;
   /** Escolhe o desenho de carregamento. */
   slug: string;
   /** Tecnologias cujas placas pousam na mesa ao lado do monitor. */
@@ -36,6 +38,7 @@ export function projectScreen(source: ContentSource, slug: string, locale: Scree
   const used = technologyNames(projectTechIds(project), source.technologies);
   return {
     slug: project.slug,
+    image: project.media?.image,
     path: `${m.Sections.projects.toLowerCase()} / ${project.slug}`,
     title: project.title,
     summary: project.summary[locale],

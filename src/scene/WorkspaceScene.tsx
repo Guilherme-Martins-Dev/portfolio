@@ -11,6 +11,7 @@ import { createLoad, DIVE_CHAPTER, diveActive, diveLerpWorld, divePose, loadPend
 import { fadeState, INTRO_FADE_SECONDS, INTRO_MAX_WAIT_MS, INTRO_SECONDS, introState } from "./intro";
 import { damp, frameDt, lerp, lerpVec3, lerpWorld, poseFor, segmentState } from "./progress";
 import { isOpening, markLoaded } from "./loading-signal";
+import { screenImage } from "./screen-texture";
 import { projectFocus } from "./project-focus";
 import { buttonRects, hitButton, projectScreenFor } from "./project-screen";
 import { createQualityGovernor, DPR_STEPS } from "./quality";
@@ -322,19 +323,26 @@ export function WorkspaceScene({ onLost, route }: { onLost: () => void; route: s
       const current = load.current.shown;
       // Botão aceso ou link novo redesenham o mesmo projeto na hora, sem carregamento.
       const links = current === focus.slug ? focus.links : null;
-      const look = links ? `${current}:${locale}:${hovered.current}:${JSON.stringify(links)}` : drawnProject.current;
       const project = projectScreenFor(current, locale);
+      const progress = loadProgress(load.current, now);
+      // A captura entra quando o carregamento termina (na revisita, já de início).
+      const loaded = project?.image ? screenImage(project.image, invalidate) : null;
+      const image = load.current.kind !== "motif" || progress >= 1 ? loaded : null;
+      const look = links ? `${current}:${locale}:${hovered.current}:${!!image}:${JSON.stringify(links)}` : drawnProject.current;
       if (project && links && (swapped || look !== drawnProject.current)) {
         drawnProject.current = look;
-        world.showProject(look, project, links, hovered.current, font());
+        world.showProject(look, project, links, hovered.current, font(), image);
       }
       if (project) {
-        const t = loadProgress(load.current, now);
+        const t = progress;
         const fading = load.current.kind === "fade";
         // Marcado aqui também: saindo de Projetos, a troca é recriada sem passar por `stepLoad`.
         if (load.current.kind === "motif" && t >= 1) seen.current.add(current);
         const frame = `${current}:${locale}:${load.current.start}:${t}`;
-        if (frame !== drawnColumn.current) {
+        if (image) {
+          world.hideColumn();
+          drawnColumn.current = "";
+        } else if (frame !== drawnColumn.current) {
           drawnColumn.current = frame;
           // Na revisita o desenho já vem completo e só aparece.
           world.showColumn({ slug: current, flow: project.flow, fontFamily: font(), alpha: fading ? t : 1 }, fading ? 1 : t);

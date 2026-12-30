@@ -76,29 +76,48 @@ function caption(context: CanvasRenderingContext2D, k: number, text: string | un
   context.restore();
 }
 
-/** QR que se monta (dois cantos e uma grade pequena demais para ser lida) e acende o diagnóstico no telão. */
+/** QR Code real de https://fdc.itia.ia.br/ (versão 2, correção M): um "1" por módulo escuro. */
+const QR_ROWS = [
+  "1111111011110010001111111",
+  "1000001010001110001000001",
+  "1011101011110110001011101",
+  "1011101001100101101011101",
+  "1011101010101010001011101",
+  "1000001001101000001000001",
+  "1111111010101010101111111",
+  "0000000000101100000000000",
+  "1001111111101001110010111",
+  "1100100100001111000111110",
+  "0010011000011101101001001",
+  "1001110110011000111101111",
+  "1011111010011000101100001",
+  "1000100010000111100010010",
+  "1110011110011001101011111",
+  "1001100101110010010101101",
+  "1000011000100101111110110",
+  "0000000010111011100010110",
+  "1111111010010010101010001",
+  "1000001010101111100010010",
+  "1011101010001001111110011",
+  "1011101011100111101000011",
+  "1011101000101101110011111",
+  "1000001001000010000110111",
+  "1111111011101110110001001",
+];
+
+/** O QR se monta, pode ser lido pela câmera, e acende o diagnóstico no telão. */
 const qrToScreen: Motif = (context, t, { w, h }, flow, fontFamily) => {
   const side = w * 0.46;
   const x = (w - side) / 2;
-  const cell = side / 11;
-  for (let row = 0; row < 11; row++) {
-    for (let column = 0; column < 11; column++) {
-      const corner = row < 4 && (column < 4 || column > 6);
-      if (corner || (row * 7 + column * 5 + row * column) % 3 !== 0) continue;
-      const delay = ((row + column) % 7) * 0.03;
-      pop(context, part(t, 0.05 + delay, 0.25 + delay), x + column * cell + cell / 2, 10 + row * cell + cell / 2, () => {
-        context.fillStyle = INK;
-        context.fillRect(x + column * cell + 1, 10 + row * cell + 1, cell - 2, cell - 2);
-      });
-    }
-  }
-  for (const column of [0, 7]) {
-    pop(context, part(t, 0, 0.2), x + (column + 2) * cell, 10 + 2 * cell, () => {
-      rect(context, x + column * cell, 10, cell * 4, cell * 4, 6, SOFT, CYAN);
-      context.fillStyle = CYAN;
-      context.fillRect(x + (column + 1.25) * cell, 10 + 1.25 * cell, cell * 1.5, cell * 1.5);
+  const cell = side / QR_ROWS.length;
+  pop(context, part(t, 0, 0.3), w / 2, 10 + side / 2, () => {
+    rect(context, x - cell * 2, 10 - cell * 2, side + cell * 4, side + cell * 4, 6, "#ffffff", CYAN);
+    context.fillStyle = "#000000";
+    QR_ROWS.forEach((row, y) => {
+      for (let column = 0; column < row.length; column++)
+        if (row[column] === "1") context.fillRect(x + column * cell, 10 + y * cell, cell + 0.5, cell + 0.5);
     });
-  }
+  });
   caption(context, part(t, 0.2, 0.4), flow[0], w / 2, side + 44, w - 20, fontFamily);
   line(context, w / 2, side + 74, w / 2, h * 0.49, part(t, 0.35, 0.55), CYAN);
   const top = h * 0.5;
