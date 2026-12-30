@@ -179,3 +179,15 @@ test("menu, rodapé e sitemap só têm links que respondem 200, e nenhuma págin
     expect(await response.text(), path).not.toMatch(/sendo preparad|sendo cadastrad|being prepared|being added/);
   }
 });
+
+test("trocar de idioma mantém o tema escolhido", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.goto("/pt/sobre");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  for (const [name, lang] of [["English", "en"], ["Português", "pt-BR"]]) {
+    await page.locator("header").getByRole("link", { name }).first().click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  }
+});

@@ -13,6 +13,7 @@ import { themeScript } from "@/components/shared/theme-script";
 import { VercelInsights } from "@/components/shared/vercel-insights";
 import { profile } from "@/content";
 import { Opening } from "@/features/opening/opening";
+import { KeepPreferences } from "@/components/shared/keep-preferences";
 import { openingScript } from "@/features/opening/script";
 import { reduceMotionScript } from "@/motion/preference";
 import { SceneLayer } from "@/scene/SceneLayer";
@@ -84,6 +85,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
         {/* Único canvas WebGL do projeto: montado aqui, uma vez, atrás do conteúdo (briefing). */}
         <SceneLayer />
         <NextIntlClientProvider>
+          <KeepPreferences />
           <SkipLink />
           <SiteHeader />
           {/* tabIndex -1: o skip link move o foco para cá, não só a rolagem. */}

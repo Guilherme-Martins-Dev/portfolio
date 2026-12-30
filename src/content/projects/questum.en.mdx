@@ -1,21 +1,22 @@
 ---
-title: Questum
-summary: "Uses AI to convert .docx exams into Moodle, with questions in the ENEM format. University extension project with 8 members."
+title: "Questum"
+summary: "Uses AI to turn .docx exams into a Moodle question bank, with teacher review."
+# TODO(guilherme): informar o papel no projeto (campo `role`).
 updatedAt: 2026-12-30
 ---
 
-## Purpose
+## The problem
 
-A tool for teachers: turning exams written in `.docx` into a question bank that Moodle can import.
+The exam is already in the teacher's document, but moving each question into Moodle by hand is repetitive and error prone.
 
-## Why it exists
+## What you can do
 
-The exam already exists in the teacher's document. The idea is to take it to Moodle without retyping it question by question.
+- Upload several exams at once
+- Review and edit each question, including images and formulas
+- Organise questions in a bank
+- Export in the format Moodle imports
+- Run the exam for a class through a web address
 
 ## How it works
 
-The AI reads the document and identifies the statement, options, correct answer, explanation, images and formulas. The teacher reviews and adjusts the result before exporting. The final call is the teacher's, not the AI's.
-
-## Where it stands
-
-<Note>University extension project with 8 members, in development.</Note>
+The teacher uploads one or more files. The AI reads each document and identifies the statement, options, correct answer, explanation, images and formulas. Questions are stored in a bank, where they can be checked and adjusted. Only then is the Moodle file generated. The final call is the teacher's, not the AI's.

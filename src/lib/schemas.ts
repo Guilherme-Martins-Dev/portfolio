@@ -65,6 +65,8 @@ export const projectSchema = z
     title: z.string().trim().min(1),
     summary: localizedText,
     status: projectStatus,
+    /** Onde o projeto nasceu (cliente, disciplina, extensão, feira). */
+    context: localizedText.strict().optional(),
     /** Aparece em destaque na Home (de 3 a 4 projetos, ver 02-conteudo §2.3). */
     featured: z.boolean(),
     /** Repositório privado ou trabalho para cliente: mostrar arquitetura e imagens, sem código. */
@@ -80,7 +82,9 @@ export const projectSchema = z
     links: links.default({}),
     /** Demonstração real: captura mostrada no monitor e na ficha e, opcionalmente, um vídeo curto. Arquivos em public/. */
     media: z
-      .object({ image: z.string().startsWith("/"), alt: localizedText, video: z.string().startsWith("/").optional(), poster: z.string().startsWith("/").optional() })
+      .object({ image: z.string().startsWith("/"), alt: localizedText, video: z.string().startsWith("/").optional(), poster: z.string().startsWith("/").optional(), videoCaption: localizedText.optional(),
+        /** Outras imagens da ficha. O formato decide o lugar na grade: tela larga, quadrado ou celular. */
+        gallery: z.array(z.object({ src: z.string().startsWith("/"), shape: z.enum(["tela", "quadrado", "celular"]), caption: localizedText }).strict()).default([]) })
       .strict()
       .optional(),
   })
